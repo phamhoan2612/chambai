@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Chấm và trộn đề</title>
+<meta name="description" content="Trộn đề, in phiếu tô và chấm trắc nghiệm bằng ảnh chụp, chạy ngay trên trình duyệt.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,800;1,400&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1014);--ink:light-dark(#23121a,#f8e9ef);--mute:light-dark(#6f5560,#c4a5b1);--sheet:light-dark(#ffdce7,#48202f);--soft:light-dark(#fff1f5,#28171d);--line:light-dark(#e58aa8,#7d3c53);--pink:light-dark(#b81f55,#ff94b5);--pen:light-dark(#2238b8,#a9b6ff);--onpen:light-dark(#fff,#141a40);--ok:light-dark(#0a6b43,#6fdcaa);--bad:light-dark(#b3201a,#ff9a90);--warn:light-dark(#ffe9a8,#5a4510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,6vw,48px);line-height:1.08;font-weight:800}h2{font-size:24px;line-height:1.2;font-weight:800}h3{font-size:17px}
+.wrap{max-width:1080px;margin:auto;padding-inline:max(16px,3vw)}main{padding-block:24px 80px}.stackv{display:grid;gap:16px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grow{flex:1 1 220px}.mute{color:var(--mute);font-size:14px}
+button,.btn{font:600 15px/1.2 'Be Vietnam Pro',system-ui,sans-serif;min-height:44px;padding:8px 16px;border:1.5px solid var(--pen);border-radius:6px;background:transparent;color:var(--pen);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--pen);color:var(--onpen)}.text{border-color:transparent;padding-inline:8px}.danger{color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--pen);outline-offset:2px}input[type=file]:focus-visible+span{outline:3px solid var(--pen)}
+input:not([type=checkbox]):not([type=file]),select,textarea{font:16px/1.45 'Be Vietnam Pro',system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}textarea{resize:vertical}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--pen);flex:none}label{display:grid;gap:4px;font-size:14px;font-weight:600}label.c{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;font-size:16px}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.panel{background:var(--soft);padding:16px;border-radius:8px;display:grid;gap:14px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:7px 8px;text-align:center;font-size:15px}th{background:var(--sheet);color:var(--pink);font-weight:600}.scroll{overflow-x:auto}.l{text-align:left}
+.note{background:var(--warn);padding:10px 14px;border-radius:6px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#print{display:none}@page{size:A4;margin:0}@media print{body{background:#fff}body>*:not(#print){display:none!important}#print{display:block}#print svg{display:block;width:210mm;height:296.5mm;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}#print svg:last-child{break-after:auto}}
+</style></head><body>
+<style>header{background:var(--sheet)}header .wrap{padding-block:14px 0}#top{display:flex;gap:12px;align-items:center;justify-content:space-between}#brand{font-weight:800;font-size:18px;color:var(--pink);border:0;padding:0;background:none}#save{font-size:13px;color:var(--mute)}#ttl{font-size:20px;font-weight:800;line-height:1.25;margin-top:4px}nav{display:flex;gap:4px;margin-top:10px}nav button{border:0;border-radius:6px 6px 0 0;color:var(--ink);flex:1;max-width:150px;padding-inline:6px}nav [aria-current=page]{background:var(--bg);color:var(--pen)}</style>
+<header><div class="wrap"><div id="top"><button id="brand" data-a="home">Chấm và trộn đề</button><span id="save" role="status"></span></div><p id="ttl" hidden></p>
+<nav id="nav" hidden><button data-go="de">Đề</button><button data-go="tron">Trộn</button><button data-go="cham">Chấm</button><button data-go="diem">Điểm</button></nav></div></header>
+<style>
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px;align-items:center}.omr{background:var(--sheet);padding:18px;border-radius:4px;display:grid;gap:12px}.omr b{color:var(--pink);font-size:14px}.omr div{display:grid;grid-template-columns:repeat(6,1fr);border:1.5px solid var(--pink)}.omr i{font-style:normal;text-align:center;border-right:1px solid var(--pink);padding:3px;font-size:13px;color:var(--pink)}.omr u{text-decoration:none;text-align:center;background:var(--bg);border:solid var(--pink);border-width:1px 1px 0 0;border:0;font-size:13px;line-height:26px;color:var(--pink)}.omr u.on{background:radial-gradient(var(--pen) 11px,var(--bg) 12px);color:transparent}.omr p{background:var(--bg);padding:10px;font:18px/1.6 'Segoe Print','Bradley Hand',cursive;color:var(--pen)}
+.item{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-block:10px}.item>button:first-child{flex:1;justify-content:flex-start;text-align:left;border:0;padding-inline:0;display:block}
+.q{border-top:1px solid var(--line);padding-block:14px;display:grid;gap:8px}.q.chk{background:linear-gradient(var(--warn),var(--warn)) left/4px 100% no-repeat;padding-left:14px}.opts{display:grid;gap:4px}.opts button{justify-content:flex-start;text-align:left;border-color:transparent;color:var(--ink);font-weight:400;gap:10px;padding:6px 8px;align-items:flex-start;line-height:1.5}.opts b{flex:none;width:26px;height:26px;border:1.5px solid var(--pink);border-radius:50%;text-align:center;line-height:23px;color:var(--pink);font-size:14px}.opts [aria-pressed=true]{background:var(--soft)}.opts [aria-pressed=true] b{background:var(--pen);border-color:var(--pen);color:var(--onpen)}.ctx{font-style:italic}.fig{max-width:min(100%,360px);background:#fff;border-radius:4px;justify-self:start}.rub{white-space:pre-line;font-size:15px;background:var(--soft);padding:10px;border-radius:6px}
+progress{width:100%;height:10px;accent-color:var(--pen)}.thumbs{display:flex;gap:6px;flex-wrap:wrap}.thumbs img{height:84px;border-radius:4px;border:1px solid var(--line)}
+.stats{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end}.stats strong{display:block;font-size:44px;line-height:1;font-weight:800}.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:120px;align-items:end;flex:1 1 260px}.bars span{display:grid;align-content:end;height:100%;text-align:center;font-size:13px}.bars i{display:block;background:var(--pen);border-radius:3px 3px 0 0}
+dialog{width:min(1100px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;border:0;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}#dh{position:sticky;top:0;z-index:2;background:var(--sheet);padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}#db{padding:16px;display:grid;gap:18px}.two{display:grid;gap:18px}@media(max-width:849px){.pics{max-height:45vh;overflow:auto;border:1px solid var(--line)}}@media(min-width:850px){.two.ph{grid-template-columns:1fr 1fr}.two.ph .pics{position:sticky;top:76px;max-height:85vh;overflow:auto;align-self:start}}.pics img{width:100%;border-radius:4px;display:block;margin-bottom:8px}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.cells label{border:1.5px solid var(--line);border-radius:6px;padding:4px;text-align:center;font-size:13px}.cells select{padding:2px;text-align:center;border:0;font-weight:800;min-height:36px}.cells small{font-weight:400;font-size:13px}.right{border-color:var(--ok)!important}.right select,.right small{color:var(--ok)}.wrong{border-color:var(--bad)!important}.wrong select,.wrong small{color:var(--bad)}.uns{background:var(--warn)}.step{display:grid;grid-template-columns:1fr 84px;gap:4px 10px;border-top:1px solid var(--line);padding-block:8px;align-items:center}.step .mute{grid-column:1/-1}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:9}#toast button{color:var(--bg);border-color:var(--bg)}
+</style>
+<main class="wrap" id="main"><p class="mute">Đang mở…</p></main>
+<style>.nm{display:block;width:min(100%,230px);border-radius:4px;margin-top:4px}#cam{background:#14090d;color:#fff}#cam[open]{display:flex;flex-direction:column}#vid{width:100%;max-height:62dvh;object-fit:contain;background:#000;flex:none}#vid.fl{animation:fl .35s}@keyframes fl{0%{opacity:.1}100%{opacity:1}}#camb{padding:12px 16px;display:grid;gap:10px;flex:none}#shot,#snapl{min-height:60px;font-size:19px;background:#fff;color:#14090d;border-color:#fff}#camr{background:var(--bg);color:var(--ink);padding:4px 16px 24px;flex:1 0 auto}.big{font-size:32px;line-height:1}#camh{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;gap:10px}#camh button,#rep{color:#fff;border-color:#fff}</style>
+<dialog id="cam" aria-label="Quét bài bằng camera"><div id="camh"><b>Quét bài</b><button data-a="camx">Xong</button></div><video id="vid" playsinline muted hidden></video><div id="camb"><p id="camt" role="status"></p><button id="shot" data-a="shoot" hidden>Quét</button><label id="snapl" class="btn file" hidden><input id="snap" type="file" accept="image/*" capture="environment" data-f="snap"><span>Chụp phiếu</span></label><button id="rep" data-a="repend" hidden>Chụp lại bài này từ đầu</button></div><div id="camr" aria-live="polite"></div></dialog>
+<dialog id="dlg" aria-label="Xem và sửa bài chấm"><div id="dh"></div><div id="db"></div></dialog>
+<div id="print"></div>
+<div id="toast" role="alert" hidden></div>
+<script>
+// Phần lõi không phụ thuộc giao diện: ký hiệu hoá học, trộn đề, tính điểm, lời nhắc cho AI.
+const Core = (() => {
+  const SUB = '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₙ', SUBP = '0123456789+-=()aeoxn';
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ', SUPP = '0123456789+-=()n';
+  const toSub = s => [...s].map(c => { const i = SUBP.indexOf(c === '–' || c === '−' ? '-' : c); return i < 0 ? c : [...SUB][i]; }).join('');
+  const toSup = s => [...s].map(c => { const i = SUPP.indexOf(c === '–' || c === '−' ? '-' : c); return i < 0 ? c : [...SUP][i]; }).join('');
+  function tokens(s) {
+    const out = [];
+    for (const c of String(s ?? '')) {
+      const a = SUB.indexOf(c), b = SUP.indexOf(c), k = a >= 0 ? 'sub' : b >= 0 ? 'sup' : '';
+      let t = a >= 0 ? SUBP[a] : b >= 0 ? SUPP[b] : c;
+      if (k && t === '-') t = '−';
+      const l = out[out.length - 1];
+      if (l && l.k === k) l.t += t; else out.push({ t, k });
+    }
+    return out;
+  }
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rich = s => tokens(s).map(x => x.k ? `<${x.k}>${esc(x.t)}</${x.k}>` : esc(x.t).replace(/\n/g, '<br>')).join('');
+  const plain = s => tokens(s).map(x => x.t).join('');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+  const fmt = n => String(r2(n)).replace('.', ',');
+  const num = s => { const n = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(n) ? n : 0; };
+  const TYPES = ['mc', 'tf', 'sa', 'es'];
+  const NAMES = { mc: 'Trắc nghiệm', tf: 'Đúng/Sai', sa: 'Trả lời ngắn', es: 'Tự luận' };
+
+  // ---- Trộn đề ----
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const seq = n => Array.from({ length: n }, (_, i) => i);
+  // Phương án kiểu "Cả A và B", "Tất cả đều đúng" thì không được đảo vị trí
+  const autoLock = opts => (opts || []).some(o => /(tất cả|cả)\s.*(đúng|sai|trên|đều)|phương án (trên|khác)|không có (đáp án|phương án)/i.test(o) || /(?:cả|Cả|và|hoặc)\s+[A-D](?!\p{L})/u.test(o));
+  function blocks(qs) { // các câu dùng chung dữ kiện luôn đi liền nhau, đúng thứ tự
+    const out = [];
+    for (const q of qs) { const l = out[out.length - 1]; if (q.ctx && l && l[0].ctx === q.ctx) l.push(q); else out.push([q]); }
+    return out;
+  }
+  const isKey = exam => exam.mode === 'key'; // đề có sẵn, chỉ có bảng đáp án
+  const original = exam => isKey(exam) ? { code: Object.keys(exam.keys)[0] || 'GỐC' } : ({ code: 'GỐC', order: Object.fromEntries(TYPES.map(t => [t, exam.questions.filter(q => q.type === t).map(q => ({ q: q.id, p: q.opts ? seq(q.opts.length) : null }))])) });
+  function makeVariant(exam, code, o) {
+    const order = {};
+    for (const t of TYPES) {
+      const qs = exam.questions.filter(q => q.type === t);
+      const mixQ = t === 'es' ? o.es : o.q;
+      const list = (mixQ ? shuffle(blocks(qs)) : blocks(qs)).flat();
+      order[t] = list.map(q => ({ q: q.id, p: !q.opts ? null : ((t === 'mc' ? o.opt : o.tf) && !q.lock) ? shuffle(seq(q.opts.length)) : seq(q.opts.length) }));
+    }
+    return { code, order };
+  }
+  function makeVariants(exam, n, start, o, taken = []) {
+    const out = [], seen = new Set(); let c = start;
+    for (let i = 0; i < n; i++) {
+      while (taken.includes(String(c).padStart(3, '0'))) c++;
+      let v, k = 0;
+      do { v = makeVariant(exam, String(c).padStart(3, '0'), o); k++; } while (seen.has(JSON.stringify(v.order)) && k < 30);
+      seen.add(JSON.stringify(v.order)); out.push(v); c++;
+    }
+    return out;
+  }
+  const variantOf = (exam, code) => code === 'GỐC' ? original(exam) : (exam.variants || []).find(v => v.code === String(code)) || (!(exam.variants || []).length ? original(exam) : null);
+  function layout(exam, v) { // câu hỏi đã sắp theo mã đề, kèm đáp án mới
+    if (isKey(exam)) {
+      const k = exam.keys[v.code] || Object.values(exam.keys)[0] || { mc: [], tf: [], sa: [] }, mk = (t, a, i, n) => ({ n: i + 1, q: { id: `${v.code}-${t}${i + 1}`, type: t, text: '', ctx: '' }, p: [], text: '', opts: Array(n).fill(''), ans: a });
+      return { mc: k.mc.map((a, i) => mk('mc', a, i, 4)), tf: k.tf.map((a, i) => mk('tf', [...a], i, a.length)), sa: k.sa.map((a, i) => mk('sa', a, i, 0)), es: exam.questions.filter(q => q.type === 'es').map((q, i) => ({ n: i + 1, q, p: [], text: q.text, opts: [], ans: undefined })) };
+    }
+    const by = Object.fromEntries(exam.questions.map(q => [q.id, q])), out = {};
+    for (const t of TYPES) out[t] = (v.order[t] || []).filter(x => by[x.q]).map((x, i) => {
+      const q = by[x.q], p = x.p || [];
+      return { n: i + 1, q, p, text: q.text, opts: p.map(j => q.opts[j]),
+        ans: t === 'mc' ? (p.indexOf(q.ans) < 0 ? '' : 'ABCDEF'[p.indexOf(q.ans)]) : t === 'tf' ? p.map(j => q.ans[j] ? 'Đ' : 'S') : q.ans };
+    });
+    return out;
+  }
+
+  // ---- Tính điểm ----
+  const maxOf = (exam, q) => q.type === 'es' ? num(q.pts) : num(exam.pts[q.type]);
+  const maxTotal = exam => { const L = layout(exam, original(exam)); return r2(TYPES.reduce((s, t) => s + L[t].reduce((a, x) => a + maxOf(exam, x.q), 0), 0)); };
+  const count = exam => { const L = layout(exam, original(exam)); return TYPES.reduce((s, t) => s + L[t].length, 0); };
+  function sameShort(a, key) {
+    const n = s => String(s ?? '').normalize('NFC').toLowerCase().replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/,/g, '.').replace(/\.$/, '');
+    const x = n(a); if (!x) return false;
+    return String(key ?? '').split('|').some(k => { const y = n(k); if (!y) return false; const isN = s => /^[+-]?\d*\.?\d+$/.test(s); return isN(x) && isN(y) ? Math.abs(+x - +y) < 1e-9 : plain(x) === plain(y); });
+  }
+  const TF = [0, .1, .25, .5, 1];
+  const tfPart = (right, n) => n === 4 ? TF[right] : n ? right / n : 0;
+  const esScore = (e, max) => { if (!e) return 0; const s = e.steps?.length ? e.steps.reduce((a, x) => a + num(x.got), 0) : num(e.score); return r2(Math.max(0, Math.min(max, s))); };
+  function score(exam, read) {
+    const v = variantOf(exam, read.code); if (!v) return null;
+    const L = layout(exam, v), S = { mc: 0, tf: 0, sa: 0, es: 0, items: [] };
+    const add = (t, x, pts) => { S[t] += pts; S.items.push({ t, n: x.n, id: x.q.id, pts, max: maxOf(exam, x.q) }); };
+    L.mc.forEach((x, i) => add('mc', x, x.ans && read.mc?.[i] === x.ans ? num(exam.pts.mc) : 0));
+    L.tf.forEach((x, i) => add('tf', x, num(exam.pts.tf) * tfPart(x.ans.filter((a, j) => (read.tf?.[i] || {})[j] === a).length, x.ans.length)));
+    L.sa.forEach((x, i) => add('sa', x, sameShort(read.sa?.[i], x.ans) ? num(exam.pts.sa) : 0));
+    L.es.forEach((x, i) => add('es', x, esScore(read.es?.[i], num(x.q.pts))));
+    for (const t of TYPES) S[t] = r2(S[t]);
+    S.total = r2(S.items.reduce((a, x) => a + x.pts, 0));
+    return S;
+  }
+
+  // ---- Chuẩn hoá kết quả đọc phiếu ----
+  const str = x => x == null ? '' : String(x);
+  const rubricSum = s => String(s || '').split('\n').reduce((a, l) => { const m = l.match(/^\s*[-•+]?\s*(\d+(?:[.,]\d+)?)\s*(?:đ|điểm)?\s*:/); return a + (m ? num(m[1]) : 0); }, 0);
+  function cleanRead(j, exam) {
+    const L = layout(exam, original(exam)), a = x => Array.isArray(x) ? x : [], codes = (exam.variants || []).map(v => v.code);
+    const letter = x => { const s = str(x).trim().toUpperCase(); return s === '' ? '' : /^[A-F]$/.test(s) ? s : 'X'; };
+    const ds = x => { const s = str(x).trim().toUpperCase(); return x === true || /^(Đ|D|T)/.test(s) ? 'Đ' : x === false || /^(S|F)/.test(s) ? 'S' : ''; };
+    let code = str(j?.code).trim(); if (!codes.length) code = 'GỐC'; else if (!codes.includes(code)) { const p = code.replace(/\D/g, '').padStart(3, '0'); code = codes.includes(p) ? p : p.replace(/^0+/, '') && codes.find(c => +c === +p) || ''; }
+    return { sbd: str(j?.sbd).replace(/\s/g, '').slice(0, 20), name: str(j?.name).trim(), cls: str(j?.cls).trim(), code, mc: L.mc.map((_, i) => letter(a(j?.mc)[i])),
+      // Không lưu mảng lồng mảng, mỗi câu đúng/sai là một object {0:'Đ',1:'S'}
+      tf: L.tf.map((x, i) => Object.fromEntries(x.opts.map((_, k) => [k, ds(a(a(j?.tf)[i])[k])]))),
+      sa: L.sa.map((_, i) => str(a(j?.sa)[i]).trim()), es: L.es.map(x => ({ steps: rubricSteps(x.q), score: 0, comment: '' })), unsure: a(j?.unsure).map(str) };
+  }
+  const rubricSteps = q => { const s = String(q.rubric || '').split('\n').map(l => l.match(/^\s*[-•+]?\s*(\d+(?:[.,]\d+)?)\s*(?:đ|điểm)?\s*:\s*(.*)$/)).filter(Boolean).map(m => ({ want: m[2], max: num(m[1]), got: 0, note: '' })); return s.length ? s : []; };
+  function splitText(all, per = 10) {
+    all = all.replace(/\r/g, '');
+    let key = ''; const m = [...all.matchAll(/^[ \t]*(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN|HƯỚNG\s+DẪN\s+CHẤM|Đáp án và hướng dẫn chấm|Bảng đáp án)(?!\s*[:.]?\s*[A-D](?!\p{L}))/gmu)].find(x => x.index > all.length * .4);
+    if (m) { key = all.slice(m.index); all = all.slice(0, m.index); }
+    const parts = all.split(/(?=^[ \t]*(?:⟦)?(?:Câu|Bài|CÂU|BÀI)\s*\d+)/m), chunks = []; let part = '', cur = null;
+    for (const p of parts) {
+      const isQ = /^[ \t]*⟦?(Câu|Bài|CÂU|BÀI)\s*\d+/.test(p);
+      if (!cur || (isQ && cur.n >= per)) { cur = { text: '', n: 0, part }; chunks.push(cur); }
+      cur.text += p; if (isQ) cur.n++;
+      const h = [...p.matchAll(/^[ \t]*(PHẦN|Phần)\s+[IVX\d]+.*$/gm)].pop(); if (h) part = h[0].trim();
+    }
+    return { key, chunks: chunks.filter(c => c.text.trim()) };
+  }
+
+  const DEMO = () => ({
+    id: uid(), title: 'Đề mẫu: Ôn tập phản ứng hoá học', school: 'Trường THPT …', grade: 'Hoá học', time: '45', created: Date.now(), pts: { mc: .75, tf: 2, sa: 1 }, variants: [],
+    questions: [
+      { type: 'mc', text: 'Quá trình nào sau đây là phản ứng thu nhiệt?', opts: ['Đốt cháy than trong không khí', 'Nhiệt phân đá vôi CaCO₃', 'Trung hoà dung dịch HCl bằng dung dịch NaOH', 'Cho vôi sống CaO tác dụng với nước'], ans: 1 },
+      { type: 'mc', text: 'Số oxi hoá của sulfur trong H₂SO₄ là', opts: ['−2', '0', '+4', '+6'], ans: 3 },
+      { type: 'mc', text: 'Cho cân bằng: N₂(g) + 3H₂(g) ⇌ 2NH₃(g), phản ứng thuận toả nhiệt. Cân bằng chuyển dịch theo chiều thuận khi', opts: ['tăng áp suất của hệ', 'tăng nhiệt độ của hệ', 'giảm nồng độ N₂', 'thêm chất xúc tác'], ans: 0 },
+      { type: 'mc', text: 'Dung dịch HCl 0,01 M có pH bằng', opts: ['1', '2', '12', '13'], ans: 1 },
+      { type: 'tf', text: 'Cho 5,6 gam Fe vào dung dịch HCl loãng, dư, phản ứng xảy ra hoàn toàn.', opts: ['Fe đóng vai trò là chất khử.', 'Muối thu được là FeCl₃.', 'Thể tích khí H₂ thu được ở điều kiện chuẩn (25 °C, 1 bar) là 2,479 lít.', 'Thay đinh sắt bằng bột sắt cùng khối lượng thì phản ứng xảy ra nhanh hơn.'], ans: [true, false, true, true] },
+      { type: 'sa', text: 'Cho 0,2 mol Al tác dụng hoàn toàn với dung dịch H₂SO₄ loãng, dư. Số mol khí H₂ thu được là bao nhiêu?', ans: '0,3' },
+      { type: 'sa', text: 'Cân bằng phản ứng Cu + HNO₃ → Cu(NO₃)₂ + NO + H₂O với hệ số nguyên, tối giản. Tổng hệ số của các chất trong phương trình là bao nhiêu?', ans: '20' },
+      { type: 'es', pts: 3, text: 'Hoà tan hoàn toàn 10 gam CaCO₃ trong dung dịch HCl dư.\na) Viết phương trình hoá học của phản ứng.\nb) Tính thể tích khí CO₂ thu được ở điều kiện chuẩn (25 °C, 1 bar).\nc) Tính khối lượng muối tạo thành.', rubric: '1,0: CaCO₃ + 2HCl → CaCl₂ + CO₂ + H₂O (chưa cân bằng: 0,5)\n0,5: n(CaCO₃) = 10 : 100 = 0,1 mol, suy ra n(CO₂) = 0,1 mol\n0,5: V(CO₂) = 0,1 × 24,79 = 2,479 lít\n0,5: n(CaCl₂) = 0,1 mol\n0,5: m(CaCl₂) = 0,1 × 111 = 11,1 gam' },
+    ].map(q => ({ id: uid(), ctx: '', fig: null, check: false, ...q })),
+  });
+  return { toSub, toSup, tokens, esc, rich, plain, uid, r2, fmt, num, TYPES, NAMES, autoLock, original, makeVariants, variantOf, layout, maxOf, maxTotal, count, isKey, sameShort, esScore, score, cleanRead, rubricSum, rubricSteps, splitText, DEMO };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+<script>
+// Phiếu tô tròn: vẽ phiếu (đơn vị mm, khổ A4) và đọc phiếu từ ảnh chụp. Không dùng AI.
+const Omr = (() => {
+  const CAP = { mc: 40, tf: 8, sa: 6 }, R = 2.1, DIG = ['-', ',', ...'0123456789'];
+  const MARK = [[12, 12], [198, 12], [198, 285], [12, 285]], MIDL = [12, 148.5], MIDR = [198, 148.5], ORI = [30, 12];
+  // Vị trí mọi ô tròn: g = nhóm, v = giá trị
+  function bubbles(n) {
+    const b = [], add = (g, v, x, y) => b.push({ g, v, x, y });
+    for (let r = 0; r < 10; r++) { for (let c = 0; c < 2; c++) add('st' + c, String(r), 150 + c * 6, 34 + r * 5.2); for (let c = 0; c < 3; c++) add('co' + c, String(r), 172 + c * 6, 34 + r * 5.2); }
+    for (let i = 0; i < Math.min(n.mc, CAP.mc); i++) for (let k = 0; k < 4; k++) add('mc' + (i + 1), 'ABCD'[k], 31 + Math.floor(i / 10) * 44 + k * 7, 100 + (i % 10) * 5.4 - (i % 10 > 8 ? 0 : 0));
+    for (let i = 0; i < Math.min(n.tf, CAP.tf); i++) for (let k = 0; k < 4; k++) for (let j = 0; j < 2; j++) add(`tf${i + 1}${'abcd'[k]}`, 'ĐS'[j], 28 + i * 21.5 + j * 6.5, 169 + k * 5.4);
+    for (let i = 0; i < Math.min(n.sa, CAP.sa); i++) for (let c = 0; c < 4; c++) DIG.forEach((d, r) => add(`sa${i + 1}_${c}`, d, 25 + i * 29.5 + c * 5.4, 213 + r * 5.4));
+    return b;
+  }
+  function svg(o) { // o: {title, school, n:{mc,tf,sa}, code}
+    const e = Core.esc, P = '#d9698f', T = '#a8174b', out = [], t = (x, y, s, z = 3.4, a = '') => out.push(`<text x="${x}" y="${y}" font-size="${z}" ${a}>${e(s)}</text>`), sq = ([x, y], w) => out.push(`<rect x="${x - w / 2}" y="${y - w / 2}" width="${w}" height="${w}" fill="#000"/>`);
+    MARK.forEach(m => sq(m, 8)); sq(MIDL, 5); sq(MIDR, 5); sq(ORI, 5);
+    const B = 'font-weight="700"', M = 'text-anchor="middle"', C = `fill="${T}" ${B}`;
+    t(105, 14, 'PHIẾU TRẢ LỜI', 6, B + ' ' + M);
+    const cut = (s, n) => (s = String(s || '')).length > n ? s.slice(0, n - 1) + '…' : s;
+    t(22, 25, cut(o.school, 50), 3.8); t(22, 32, cut(o.title, 55), 4.2, B);
+    t(22, 44, 'Họ và tên: ' + '.'.repeat(74), 4); t(22, 54, 'Lớp: ' + '.'.repeat(28) + '   Ngày: ' + '.'.repeat(30), 4);
+    ['Tô kín ô tròn bằng bút chì đậm hoặc bút mực xanh, đen. Mỗi hàng tô một ô.', 'Muốn đổi đáp án: tẩy sạch ô cũ rồi tô ô mới.', 'Số thứ tự: tô hai chữ số, ví dụ số 7 thì tô 0 và 7.', 'Không viết lên các ô vuông đen, không gấp phiếu.'].forEach((s, i) => t(22, 64 + i * 5.2, s, 3.3));
+    t(153, 24, 'Số thứ tự', 3.5, C + ' ' + M); t(178, 24, 'Mã đề', 3.5, C + ' ' + M);
+    const box = (x, y) => out.push(`<rect x="${x - 2.6}" y="${y}" width="5.2" height="4.6" fill="none" stroke="${P}" stroke-width=".25"/>`);
+    [150, 156, 172, 178, 184].forEach(x => box(x, 25.6)); if (o.code) [...o.code].forEach((c, i) => t(172 + i * 6, 29.3, c, 4, B + ' ' + M));
+    const h = (y, s) => t(20, y, s, 3.8, C); let k = 0; const RN = ['I', 'II', 'III', 'IV'];
+    if (o.n.mc) { h(92, `Phần ${RN[k++]}. Trắc nghiệm nhiều lựa chọn`); for (let i = 0; i < Math.min(o.n.mc, CAP.mc); i++) t(26 + Math.floor(i / 10) * 44, 101.2 + (i % 10) * 5.4, String(i + 1), 3.6, B + ' text-anchor="end"'); }
+    if (o.n.tf) { h(158, `Phần ${RN[k++]}. Đúng hoặc sai`); for (let i = 0; i < Math.min(o.n.tf, CAP.tf); i++) { t(31.2 + i * 21.5, 164.6, 'Câu ' + (i + 1), 3.4, B + ' ' + M); for (let j = 0; j < 4; j++) t(24.6 + i * 21.5, 170.1 + j * 5.4, 'abcd'[j], 3.4, 'text-anchor="end"'); } }
+    if (o.n.sa) { h(196, `Phần ${RN[k++]}. Trả lời ngắn (ghi đáp số vào ô vuông, rồi tô ở cột bên dưới, bắt đầu từ cột trái)`); for (let i = 0; i < Math.min(o.n.sa, CAP.sa); i++) { t(33 + i * 29.5, 202, 'Câu ' + (i + 1), 3.4, B + ' ' + M); for (let c = 0; c < 4; c++) box(25 + i * 29.5 + c * 5.4, 204); } }
+    for (const b of bubbles(o.n)) { const on = o.code && /^co/.test(b.g) && o.code[+b.g[2]] === b.v; out.push(`<circle cx="${b.x}" cy="${b.y}" r="${R}" fill="${on ? '#000' : 'none'}" stroke="${on ? '#000' : P}" stroke-width=".28"/>`); if (!on) t(b.x, b.y + .95, b.v, 2.6, `fill="${P}" ${M}`); }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm" font-family="Arial,Helvetica,sans-serif" fill="#111"><rect width="210" height="297" fill="#fff"/>${out.join('')}</svg>`;
+  }
+
+  // Phép biến đổi phối cảnh từ 4 điểm trên phiếu sang 4 điểm trên ảnh
+  function homography(a, b) {
+    const M = []; for (let i = 0; i < 4; i++) { const [x, y] = a[i], [u, v] = b[i]; M.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); }
+    for (let i = 0; i < 8; i++) { let p = i; for (let r = i + 1; r < 8; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; if (Math.abs(M[p][i]) < 1e-12) return null; [M[i], M[p]] = [M[p], M[i]];
+      for (let r = 0; r < 8; r++) if (r !== i) { const f = M[r][i] / M[i][i]; if (f) for (let c = i; c < 9; c++) M[r][c] -= f * M[i][c]; } }
+    const h = M.map((r, i) => r[8] / r[i]); return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  function locate(G, w, h) { // tìm bốn ô vuông đen ở góc phiếu
+    const L = Math.max(w, h), I = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += G[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+    const half = Math.round(L * .055), B = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - half), y1 = Math.min(h, y + half + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - half), x1 = Math.min(w, x + half + 1); const m = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0)); B[y * w + x] = G[y * w + x] < m * .68 ? 1 : 0; } }
+    const st = new Int32Array(w * h), comps = [], lo = (.006 * L) ** 2, hi = (.05 * L) ** 2;
+    for (let i = 0; i < B.length; i++) if (B[i] === 1) {
+      let n = 0, sp = 0, sx = 0, sy = 0, xx = 0, yy = 0; st[sp++] = i; B[i] = 2;
+      while (sp) { const p = st[--sp], x = p % w, y = (p - x) / w; n++; sx += x; sy += y; xx += x * x; yy += y * y;
+        if (x && B[p - 1] === 1) { B[p - 1] = 2; st[sp++] = p - 1; } if (x < w - 1 && B[p + 1] === 1) { B[p + 1] = 2; st[sp++] = p + 1; } if (y && B[p - w] === 1) { B[p - w] = 2; st[sp++] = p - w; } if (y < h - 1 && B[p + w] === 1) { B[p + w] = 2; st[sp++] = p + w; } }
+      if (n < lo || n > hi) continue; const cx = sx / n, cy = sy / n, q = (xx / n - cx * cx + yy / n - cy * cy) * 6 / n;
+      if (q > .88 && q < 1.35) comps.push({ p: [cx, cy], n });
+    }
+    const near = (p, d) => { let b = null, m = d; for (const c of comps) { const k = dist(c.p, p); if (k < m) { m = k; b = c; } } return b && { c: b, d: m }; };
+    const big = comps.slice().sort((a, b) => b.n - a.n).slice(0, 18); let best = null;
+    for (let a = 0; a < big.length; a++) for (let b = a + 1; b < big.length; b++) for (let c = b + 1; c < big.length; c++) for (let d = c + 1; d < big.length; d++) {
+      const Q = [big[a], big[b], big[c], big[d]]; if (Q[0].n > Q[3].n * 4) continue;
+      const ox = Q.reduce((s, q) => s + q.p[0], 0) / 4, oy = Q.reduce((s, q) => s + q.p[1], 0) / 4;
+      const P = Q.map(q => q.p).sort((p, q) => Math.atan2(p[1] - oy, p[0] - ox) - Math.atan2(q[1] - oy, q[0] - ox));
+      if (P.some((p, i) => { const q = P[(i + 1) % 4], r = P[(i + 2) % 4]; return (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) <= 0; })) continue;
+      for (let r = 0; r < 4; r++) {
+        const C = [0, 1, 2, 3].map(i => P[(i + r) % 4]), wd = (dist(C[0], C[1]) + dist(C[3], C[2])) / 2, ht = (dist(C[0], C[3]) + dist(C[1], C[2])) / 2; if (ht < wd * .95 || ht > wd * 2.3 || ht < L * .3) continue;
+        const H = homography(MARK, C); if (!H) continue; const mm = wd / 186;
+        const o = near(H(...ORI), 5 * mm), l = near(H(...MIDL), 9 * mm), rr = near(H(...MIDR), 9 * mm); if (!o || !l || !rr) continue;
+        const s = (o.d + (l.d + rr.d) / 2) / mm - ht / L * 4; if (!best || s < best.s) best = { s, C, l: l.c.p, r: rr.c.p, mm };
+      }
+    }
+    return best;
+  }
+  function read(img, n) { // img: {data RGBA, width, height}
+    const { data: D, width: w, height: h } = img, G = new Uint8Array(w * h);
+    for (let i = 0, j = 0; i < G.length; i++, j += 4) G[i] = Math.round(D[j] * .7 + D[j + 1] * .3); // thiên về kênh đỏ để nét in hồng nhạt đi
+    const q = locate(G, w, h); if (!q) return null;
+    const [a, b, c, d] = q.C, top = homography([MARK[0], MARK[1], MIDR, MIDL], [a, b, q.r, q.l]), bot = homography([MIDL, MIDR, MARK[2], MARK[3]], [q.l, q.r, c, d]); if (!top || !bot) return null;
+    const at = (x, y) => (y < 148.5 ? top : bot)(x, y), px = (x, y) => { const p = at(x, y), X = Math.round(p[0]), Y = Math.round(p[1]); return X < 0 || Y < 0 || X >= w || Y >= h ? 255 : G[Y * w + X]; };
+    const bs = bubbles(n).map(b => {
+      let s = 0, k = 0; for (let y = -1.5; y <= 1.51; y += .3) for (let x = -1.5; x <= 1.51; x += .3) if (x * x + y * y <= 2.3) { s += px(b.x + x, b.y + y); k++; }
+      const e = []; for (let y = -7; y <= 7; y += 1) for (let x = -7; x <= 7; x += 1) e.push(px(b.x + x, b.y + y)); e.sort((p, q) => p - q);
+      return { ...b, d: 1 - s / k / Math.max(30, e[Math.floor(e.length * .85)]), at: at(b.x, b.y) };
+    });
+    const ds = bs.map(b => b.d).sort((x, y) => x - y), base = ds[Math.floor(ds.length * .4)], groups = {}, unsure = [];
+    bs.forEach(b => (groups[b.g] ||= []).push(b));
+    const val = {}; for (const g in groups) {
+      const a = groups[g].slice().sort((x, y) => y.d - x.d), f = a[0].d - base, s = a[1].d - base; let v = '';
+      if (f > .24) { v = a[0].v; if (s > .24 && s > f * .62) { v = 'X'; unsure.push(g); } else if (s > .14 && s > f * .4) unsure.push(g); else if (f < .3) unsure.push(g); }
+      else if (f > .13) { unsure.push(g); v = f > s * 2 ? a[0].v : ''; }
+      val[g] = v; const hit = groups[g].find(b => b.v === v); if (hit) hit.on = true;
+    }
+    const num = (p, k) => Array.from({ length: k }, (_, i) => val[p + i] || ''), U = new Set(unsure), out = [];
+    const code = num('co', 3).join(''), stt = num('st', 2).join('');
+    U.forEach(g => { const k = /^st/.test(g) ? 'stt' : /^co/.test(g) ? 'code' : g.replace(/_\d$/, ''); if (!out.includes(k)) out.push(k); });
+    return { code: /^\d{3}$/.test(code) ? code : '', stt: /^\d{1,2}$/.test(stt) ? +stt : 0,
+      mc: Array.from({ length: n.mc }, (_, i) => val['mc' + (i + 1)] || ''), tf: Array.from({ length: n.tf }, (_, i) => Object.fromEntries([0, 1, 2, 3].map(k => [k, val[`tf${i + 1}${'abcd'[k]}`] || '']))),
+      sa: Array.from({ length: n.sa }, (_, i) => num(`sa${i + 1}_`, 4).join('')), unsure: out, marks: bs.filter(b => b.on).map(b => b.at), mm: q.mm };
+  }
+  // Đáp số có tô được trên phiếu không: tối đa 4 ký tự gồm số, dấu phẩy, dấu trừ
+  const fits = s => String(s || '').split('|').some(k => /^[-−–]?\d+(?:[.,]\d+)?$/.test(k.trim()) && k.trim().length <= 4);
+  return { CAP, bubbles, svg, read, fits };
+})();
+if (typeof module !== 'undefined') module.exports = Omr;
+</script>
+<script>
+// Đọc phiếu 40 – 8 – 6 (mẫu phiếu thi tốt nghiệp từ 2025) từ ảnh chụp, bằng thuật toán, không dùng AI.
+const Form = (() => {
+  // Bản đồ phiếu theo mm, gốc là ô vuông đen góc trên trái. A: ô định vị [x, y, ô lớn?]
+  const T = {"A": [[0.0, 0.0, 1], [126.19, 0.0, 1], [186.0, 0.0, 1], [0.0, 85.68, 1], [126.19, 85.68, 1], [186.0, 85.68, 1], [0.0, 280.0, 1], [186.0, 280.0, 1], [164.13, 49.34, 0], [164.13, 79.87, 0], [50.3, 99.41, 0], [93.94, 99.41, 0], [137.56, 99.41, 0], [50.3, 153.04, 0], [93.94, 153.04, 0], [137.56, 153.04, 0], [50.3, 160.72, 0], [93.94, 160.72, 0], [137.56, 160.72, 0], [50.3, 192.21, 0], [93.94, 192.21, 0], [137.56, 192.21, 0], [37.44, 195.95, 0], [65.58, 195.95, 0], [121.85, 195.95, 0], [149.96, 195.95, 0], [37.44, 274.99, 0], [65.58, 274.99, 0], [93.72, 274.99, 0], [121.85, 274.99, 0], [149.96, 274.99, 0]], "hy": [21.68, 27.88, 34.06, 40.21, 46.33, 52.44, 58.52, 64.59, 70.67, 76.75], "sx": [130.68, 134.83, 138.97, 143.07, 147.1, 151.09, 155.1, 159.12], "cx": [169.17, 173.21, 177.22, 181.22], "my": [106.85, 111.48, 116.12, 120.78, 125.48, 130.18, 134.84, 139.45, 144.05, 148.67], "mx": [[17.52, 26.23, 34.95, 43.64], [61.17, 69.87, 78.56, 87.22], [104.79, 113.49, 122.16, 130.81], [148.43, 157.11, 165.77, 174.41]], "ty": [173.97, 178.57, 183.18, 187.8], "tx": [[17.65, 26.33, 35.03, 43.72], [61.29, 70.02, 78.74, 87.45], [104.9, 113.66, 122.4, 131.12], [148.5, 157.25, 165.99, 174.73]], "ay": [214.73, 219.19, 224.12, 228.62, 233.18, 237.72, 242.15, 246.55, 251.06, 255.64, 260.4, 265.26], "ax": [[16.45, 22.45, 28.46, 34.49], [44.23, 50.24, 56.26, 62.29], [72.06, 78.1, 84.13, 90.17], [99.96, 106.03, 112.1, 118.17], [127.91, 134.01, 140.13, 146.25], [155.93, 162.06, 168.22, 174.4]]};
+  const CAP = { mc: 40, tf: 8, sa: 6 }, W = 186, H = 280;
+  const cells = (() => { const b = [], add = (g, v, x, y, k) => b.push({ g, v, x, y, k });
+    T.hy.forEach((y, r) => { T.sx.forEach((x, c) => add('sb' + c, String(r), x, y, 'sb')); T.cx.forEach((x, c) => add('co' + c, String(r), x, y, 'co')); });
+    T.mx.forEach((xs, k) => T.my.forEach((y, r) => xs.forEach((x, c) => add('mc' + (k * 10 + r + 1), 'ABCD'[c], x, y, 'mc' + k))));
+    T.tx.forEach((xs, k) => T.ty.forEach((y, r) => xs.forEach((x, c) => add(`tf${k * 2 + (c >> 1) + 1}${'abcd'[r]}`, 'ĐS'[c & 1], x, y, 'tf' + k))));
+    T.ax.forEach((xs, k) => T.ay.forEach((y, r) => xs.forEach((x, c) => { if (r > 1 || (r === 0 && c === 0) || (r === 1 && (c === 1 || c === 2))) add(`sa${k + 1}_${c}`, r === 0 ? '-' : r === 1 ? ',' : String(r - 2), x, y, 'sa' + k + (r < 6 ? 'a' : 'b')); })));
+    return b; })();
+  function solve(M, n, m) { // khử Gauss, ma trận n x (n+m)
+    for (let i = 0; i < n; i++) { let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r; if (Math.abs(M[p][i]) < 1e-12) return null; [M[i], M[p]] = [M[p], M[i]];
+      for (let r = 0; r < n; r++) if (r !== i) { const f = M[r][i] / M[i][i]; if (f) for (let c = i; c < n + m; c++) M[r][c] -= f * M[i][c]; } }
+    return M.map((r, i) => r.slice(n).map(v => v / r[i]));
+  }
+  function homography(a, b) { const M = []; for (let i = 0; i < 4; i++) { const [x, y] = a[i], [u, v] = b[i]; M.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); } const s = solve(M, 8, 1); if (!s) return null; const h = s.map(r => r[0]); return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; }; }
+  const U = d2 => d2 < 1e-9 ? 0 : d2 * Math.log(d2) / 2;
+  function warp(Hm, pts, lam) { // phối cảnh + tấm mỏng (thin-plate spline) để bù giấy cong; pts: [[x,y],[u,v]]
+    const n = pts.length, M = []; for (let i = 0; i < n; i++) { const [x, y] = pts[i][0], h = Hm(x, y); M.push([...pts.map((p, j) => U((x - p[0][0]) ** 2 + (y - p[0][1]) ** 2) + (i === j ? lam : 0)), 1, x, y, pts[i][1][0] - h[0], pts[i][1][1] - h[1]]); }
+    for (let k = 0; k < 3; k++) M.push([...pts.map(p => k ? p[0][k - 1] : 1), 0, 0, 0, 0, 0]); const s = solve(M, n + 3, 2); if (!s) return Hm;
+    return (x, y) => { const h = Hm(x, y); let a = s[n][0] + s[n + 1][0] * x + s[n + 2][0] * y, b = s[n][1] + s[n + 1][1] * x + s[n + 2][1] * y; for (let j = 0; j < n; j++) { const u = U((x - pts[j][0][0]) ** 2 + (y - pts[j][0][1]) ** 2); a += s[j][0] * u; b += s[j][1] * u; } return [h[0] + a, h[1] + b]; };
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function squares(G, w, h) { // các mảng đen gần vuông
+    const L = Math.max(w, h), I = new Float64Array((w + 1) * (h + 1)); for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) { s += G[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + s; } }
+    const half = Math.round(L * .025), B = new Uint8Array(w * h), W1 = w + 1;
+    for (let y = 0; y < h; y++) { const y0 = Math.max(0, y - half), y1 = Math.min(h, y + half + 1); for (let x = 0; x < w; x++) { const x0 = Math.max(0, x - half), x1 = Math.min(w, x + half + 1); B[y * w + x] = G[y * w + x] < .6 * (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0)) ? 1 : 0; } }
+    const st = new Int32Array(w * h), out = [], lo = (.0038 * L) ** 2, hi = (.032 * L) ** 2;
+    for (let i = 0; i < B.length; i++) if (B[i] === 1) { let n = 0, sp = 0, sx = 0, sy = 0, xx = 0, yy = 0; st[sp++] = i; B[i] = 2;
+      while (sp) { const p = st[--sp], x = p % w, y = (p - x) / w; n++; sx += x; sy += y; xx += x * x; yy += y * y; if (x && B[p - 1] === 1) { B[p - 1] = 2; st[sp++] = p - 1; } if (x < w - 1 && B[p + 1] === 1) { B[p + 1] = 2; st[sp++] = p + 1; } if (y && B[p - w] === 1) { B[p - w] = 2; st[sp++] = p - w; } if (y < h - 1 && B[p + w] === 1) { B[p + w] = 2; st[sp++] = p + w; } }
+      if (n < lo || n > hi) continue; const cx = sx / n, cy = sy / n, q = (xx / n - cx * cx + yy / n - cy * cy) * 6 / n; if (q > .85 && q < 1.45) out.push({ p: [cx, cy], n }); }
+    return out;
+  }
+  function locate(G, w, h) {
+    const S = squares(G, w, h), L = Math.max(w, h), big = S.slice().sort((a, b) => b.n - a.n).slice(0, 22), nearest = (p, d, f) => { let b = null, m = d; for (const s of S) { const k = Math.abs(s.p[0] - p[0]) < m && dist(s.p, p); if (k !== false && k < m && f(s)) { m = k; b = s; } } return b; };
+    const Q = [[0, 0], [W, 0], [W, H], [0, H]], chk = T.A.filter(a => a[2] && !((a[0] === 0 || a[0] === W) && (a[1] === 0 || a[1] === H))), rest = T.A.filter(a => !a[2]); let best = null;
+    const N = big.length; for (let a = 0; a < N; a++) for (let b = a + 1; b < N; b++) for (let c = b + 1; c < N; c++) for (let d = c + 1; d < N; d++) {
+      const q = [big[a], big[b], big[c], big[d]]; if (q[0].n > q[3].n * 3) continue; const ox = (q[0].p[0] + q[1].p[0] + q[2].p[0] + q[3].p[0]) / 4, oy = (q[0].p[1] + q[1].p[1] + q[2].p[1] + q[3].p[1]) / 4;
+      const P = q.map(z => z.p).sort((s, t) => Math.atan2(s[1] - oy, s[0] - ox) - Math.atan2(t[1] - oy, t[0] - ox)); if (P.some((p, i) => { const s = P[(i + 1) % 4], t = P[(i + 2) % 4]; return (s[0] - p[0]) * (t[1] - s[1]) - (s[1] - p[1]) * (t[0] - s[0]) <= 0; })) continue;
+      for (let r = 0; r < 4; r++) { const C = [0, 1, 2, 3].map(i => P[(i + r) % 4]), wd = (dist(C[0], C[1]) + dist(C[3], C[2])) / 2, ht = (dist(C[0], C[3]) + dist(C[1], C[2])) / 2; if (ht < wd * 1.05 || ht > wd * 2.2 || ht < L * .3) continue; const rw = dist(C[0], C[1]) / dist(C[3], C[2]), rh = dist(C[0], C[3]) / dist(C[1], C[2]); if (rw < .6 || rw > 1.67 || rh < .6 || rh > 1.67) continue;
+        const Hm = homography(Q, C); if (!Hm) continue; const mm = wd / W, ok = chk.filter(s => nearest(Hm(s[0], s[1]), 7 * mm, z => z.n > q[3].n * .4)).length; if (ok < 3) continue;
+        let e = 0, k = 0; const seen = new Set(); for (const s of rest) { const p = Hm(s[0], s[1]), z = nearest(p, 7 * mm, z => z.n < q[0].n * .75); if (z && !seen.has(z)) { seen.add(z); k++; e += dist(z.p, p) / mm; } } const sc = k + ok * 2 - e / Math.max(1, k) * .3; if (!best || sc > best.sc) best = { sc, k, Hm, C, mm, nb: q[3].n, nt: q[0].n }; } }
+    if (!best || best.k < 12) return null; let f = best.Hm, used = [];
+    const near4 = Q.map((q, i) => [q, best.C[i]]), corner = z => (z[0] === 0 || z[0] === W) && (z[1] === 0 || z[1] === H);
+    for (const [set, tol, lam] of [[chk, 11, 60], [T.A, 5, 60], [T.A, 3, 6]]) { // ghép một - một, cặp gần nhất trước
+      const c = []; for (const a of set) if (!corner(a)) { const p = f(a[0], a[1]); for (const z of S) { const d = dist(z.p, p) / best.mm; if (d < tol && (a[2] ? z.n > best.nb * .4 : z.n < best.nt * .75)) c.push([d, a, z]); } }
+      c.sort((x, y) => x[0] - y[0]); const ua = new Set(), uz = new Set(best.C); used = []; for (const [, a, z] of c) if (!ua.has(a) && !uz.has(z.p)) { ua.add(a); uz.add(z.p); used.push([[a[0], a[1]], z.p]); }
+      f = warp(best.Hm, [...near4, ...used], lam); }
+    if (used.length < 14) return null;
+    return { f, mm: best.mm, n: used.length + 4 };
+  }
+  function read(img, n = CAP) {
+    const { data: D, width: w, height: h } = img, G = new Uint8Array(w * h); for (let i = 0, j = 0; i < G.length; i++, j += 4) G[i] = (D[j] * 179 + D[j + 1] * 77) >> 8;
+    const L = locate(G, w, h); if (!L) return null; const px = (x, y) => { const X = Math.round(x), Y = Math.round(y); return X < 0 || Y < 0 || X >= w || Y >= h ? 255 : G[Y * w + X]; };
+    // khung cục bộ của từng ô: tâm + hai vectơ 1 mm
+    const loc = cells.map(b => { const o = L.f(b.x, b.y), p = L.f(b.x + 1, b.y), q = L.f(b.x, b.y + 1); return { ...b, o, ux: [p[0] - o[0], p[1] - o[1]], uy: [q[0] - o[0], q[1] - o[1]] }; });
+    const at = (b, x, y) => px(b.o[0] + b.ux[0] * x + b.uy[0] * y, b.o[1] + b.ux[1] * x + b.uy[1] * y);
+    const ring = [...Array(16)].map((_, i) => [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]), blocks = {}; loc.forEach(b => (blocks[b.k] ||= []).push(b));
+    for (const k in blocks) { // dịch từng khối cho khớp nét vòng tròn
+      let bx = 0, by = 0; for (const step of [.35, .12]) { let best = -1e9, X = bx, Y = by; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const dx = X + i * step, dy = Y + j * step; let s = 0; for (const b of blocks[k]) for (const [c, d] of ring) s += at(b, dx + c * 2.45, dy + d * 2.45) - at(b, dx + c * 1.75, dy + d * 1.75); s -= (dx * dx + dy * dy) * blocks[k].length * 3; if (s > best) { best = s; bx = dx; by = dy; } } }
+      for (const b of blocks[k]) { b.sh = [bx, by]; b.o = [b.o[0] + b.ux[0] * bx + b.uy[0] * by, b.o[1] + b.ux[1] * bx + b.uy[1] * by]; }
+      for (const axis of ['y', 'x', 'y']) { const L2 = {}; blocks[k].forEach(b => (L2[b[axis]] ||= []).push(b)); // rồi tinh chỉnh từng hàng, từng cột
+        for (const q of Object.values(L2)) { let best = -1e9, m = 0; for (let i = -6; i <= 6; i++) { const t = i * .12, dx = axis === 'x' ? t : 0, dy = axis === 'y' ? t : 0; let s = 0; for (const b of q) for (const [c, d] of ring) s += at(b, dx + c * 2.45, dy + d * 2.45) - at(b, dx + c * 1.75, dy + d * 1.75); s -= t * t * q.length * 60; if (s > best) { best = s; m = t; } }
+          for (const b of q) { const v = axis === 'x' ? b.ux : b.uy; b.o = [b.o[0] + v[0] * m, b.o[1] + v[1] * m]; } } } }
+    for (const b of loc) { let s = 0, k = 0; for (let y = -1.2; y <= 1.21; y += .24) for (let x = -1.2; x <= 1.21; x += .24) if (x * x + y * y <= 1.45) { s += at(b, x, y); k++; } const e = []; for (const [c, d] of ring) for (const q of [2.5, 2.8]) e.push(at(b, c * q, d * q)); e.sort((p, q) => p - q); b.d = 1 - s / k / Math.max(25, e[Math.floor(e.length * .38)]); }
+    const groups = {}, val = {}, uns = [], g0 = {}; loc.forEach(b => (groups[b.g] ||= []).push(b)); for (const k in blocks) { const d = blocks[k].map(b => b.d).sort((x, y) => x - y); g0[k] = Math.max(0, d[Math.floor(d.length * .4)]); }
+    const part = g => g.slice(0, 2), tops = {}, cut = {}; for (const g in groups) { const m = Math.max(...groups[g].map(b => b.d - g0[b.k])); if (m > .15) (tops[part(g)] ||= []).push(m); }
+    for (const k in tops) { tops[k].sort((x, y) => x - y); cut[k] = Math.max(.11, tops[k][tops[k].length >> 1] * .25); } // vết quá nhạt so với các ô đã tô cùng phần thì coi là bóng, bẩn
+    for (const g in groups) { const C = cut[part(g)] || .11, a = groups[g].map(b => ({ b, d: b.d - g0[b.k] })).sort((x, y) => y.d - x.d), f = a[0].d, s = a[1].d; let v = '';
+      if (f > C) { v = a[0].b.v; if (s > .11 && s > f * .6) { v = 'X'; uns.push(g); } else if (s > .08 && s > f * .35) uns.push(g); else if (f < C + .015) uns.push(g); } else if (f > (part(g) === 'sa' ? .085 : .06)) { uns.push(g); if (part(g) !== 'sa' && f > s * 2.2) v = a[0].b.v; }
+      val[g] = v; if (v && v !== 'X') a[0].b.on = true; }
+    const join = (p, k) => Array.from({ length: k }, (_, i) => val[p + i] || ''), sb = join('sb', 8), co = join('co', 4), unsure = new Set();
+    const inUse = g => { const m = g.match(/^(mc|tf|sa)(\d+)/); return !m || +m[2] <= n[m[1]]; }; uns.filter(inUse).forEach(g => unsure.add(/^sb/.test(g) ? 'sbd' : /^co/.test(g) ? 'code' : g.replace(/_\d$/, ''))); if (co.some(Boolean) && co.some(x => !/\d/.test(x))) unsure.add('code');
+    const N = t => Math.min(n[t], CAP[t]);
+    return { code: co.join('').replace(/X/g, ''), sbd: sb.join('').replace(/X/g, '?'), mc: Array.from({ length: N('mc') }, (_, i) => val['mc' + (i + 1)]), tf: Array.from({ length: N('tf') }, (_, i) => [...'abcd'].map(c => val[`tf${i + 1}${c}`])), sa: Array.from({ length: N('sa') }, (_, i) => join(`sa${i + 1}_`, 4).join('')), unsure: [...unsure], marks: loc.filter(b => b.on && inUse(b.g)).map(b => b.o), mm: L.mm, anchors: L.n, map: L.f, all: loc, val };
+  }
+  function crop(img, f, x0, y0, x1, y1, k) { const w = Math.round((x1 - x0) * k), h = Math.round((y1 - y0) * k), o = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = f(x0 + x / k, y0 + y / k), i = (Math.min(img.height - 1, Math.max(0, Math.round(p[1]))) * img.width + Math.min(img.width - 1, Math.max(0, Math.round(p[0])))) * 4, j = (y * w + x) * 4; o[j] = img.data[i]; o[j + 1] = img.data[i + 1]; o[j + 2] = img.data[i + 2]; o[j + 3] = 255; } return { data: o, width: w, height: h }; }
+  return { CAP, read, crop, cells };
+})();
+if (typeof module !== 'undefined') module.exports = Form;
+</script>
+<script>
+// Đọc file Excel đáp án của đề có sẵn: nhiều kiểu bảng thường gặp.
+const Keys = (() => {
+  const T = v => v == null ? '' : typeof v === 'number' ? String(Core.r2(v) === v ? v : +v.toFixed(6)).replace('.', ',') : String(v).normalize('NFC').trim();
+  const secOf = s => /đúng\s*[\/,–-]?\s*(hoặc|hay)?\s*sai|phần\s*(II|2)(?![I\d])/i.test(s) ? 'tf' : /trả lời ngắn|phần\s*(III|3)(?!\d)/i.test(s) ? 'sa' : /tự luận|phần\s*(IV|4)(?!\d)/i.test(s) ? 'es' : /trắc nghiệm|phần\s*(I|1)(?![IV\d])/i.test(s) ? 'mc' : '';
+  const codeOf = s => (s.match(/^(?:mã(?:\s*đề)?|đề(?:\s*số)?|made)?\s*[:.]?\s*(\d{1,4})$/i) || [])[1];
+  const label = s => { const m = s.match(/^(?:(I{1,3})\s*[.\-]\s*)?(?:câu(?:\s*hỏi)?|c)?\s*(\d{1,3})\s*[.):\-]?\s*([a-d])?\s*[).]?$/i); return m && { sec: m[1] ? { I: 'mc', II: 'tf', III: 'sa' }[m[1].toUpperCase()] : '', n: +m[2], sub: (m[3] || '').toLowerCase() }; };
+  function tfv(s) { // 'ĐSĐS', 'Đ, S, Đ, S', 'Đúng Sai…', 'DSDS', 'TFTF'
+    const x = s.replace(/đúng|true/gi, 'Đ').replace(/sai|false/gi, 'S').replace(/[a-d]\s*[).:]\s*/g, '').replace(/[\s,;.\-–\/|]+/g, '').toUpperCase().replace(/[DT]/g, 'Đ').replace(/F/g, 'S');
+    return /^[ĐS]{1,4}$/.test(x) ? x : '';
+  }
+  const kind = s => /^[A-D]$/i.test(s) ? 'mc' : /^[-−–]?\d+(?:[.,]\d+)?$/.test(s) ? 'sa' : tfv(s) ? 'tf' : '';
+  function parse(sheets) { // [{name, rows:[[...]]}]
+    const Q = [], idx = {}, names = {}, warn = [], codes = [];
+    const put = (sec, l, code, v, uniq) => { if (!codes.includes(code)) codes.push(code); const k = uniq + '|' + sec + '|' + l.n + l.sub; const q = idx[k] ||= (Q.push({ ...l, sec: l.sec || sec, v: {} }), Q[Q.length - 1]); if (v || !(code in q.v)) q.v[code] = v; };
+    sheets.forEach((sh, si) => {
+      const R = sh.rows.map(r => Array.from(r || [], T)); let sec = secOf(sh.name || ''), mode = null;
+      for (let i = 0; i < R.length; i++) {
+        const r = R[i], full = r.map((c, j) => [c, j]).filter(x => x[0]); if (!full.length) continue;
+        const col = re => r.findIndex(c => re.test(c)), sbd = col(/^(sbd|số báo danh|mã (hs|học sinh))$/i), ten = col(/^(họ\s*(và|,)?\s*tên|tên|họ tên học sinh|họ và tên học sinh)$/i);
+        if (sbd >= 0 && ten >= 0) { mode = { t: 'names', sbd, ten, lop: col(/^lớp$/i) }; continue; }
+        const made = col(/^(mã\s*đề(\s*thi)?|mã|made|đề)$/i), cau = col(/^(câu(\s*(hỏi|số|trộn))?|cautron|stt câu)$/i), da = col(/^(đáp\s*án|dapan|đ\/a|đa|key)$/i);
+        if (made >= 0 && cau >= 0 && da >= 0) { mode = { t: 'long', made, cau, da }; continue; }
+        // hàng tiêu đề "Câu | 101 | 102 …", có thể lặp nhiều khối cạnh nhau
+        const nx = R.slice(i + 1).find(x => x.some(Boolean)) || [], qc = full.filter(([c]) => /câu/i.test(c) && !label(c)).map(x => x[1]);
+        const lab = full.map(([c, j]) => [label(c), j]).filter(x => x[0]), nums = lab.filter(x => !x[0].sub), run = nums.filter((x, k) => k && x[0].n === nums[k - 1][0].n + 1).length;
+        const horiz = nums.length >= 3 && nums[0][0].n === 1 && run >= nums.length - 3 && !(qc.length && label(nx[qc[0]] || '')?.n === 1 && nums.every(x => x[1] > qc[0]) && nums.length < 9 && !/mã|đề/i.test(nx[0] || '') && R.slice(i + 1, i + 9).filter(x => label(x[qc[0]] || '')).length > 2 && !codeOf(nx[0] || '')?.match(/\d{3}/));
+        if (horiz && kindRow(nx, lab) && !(mode && mode.t !== 'h' && mode.t !== 'names' && !/mã|đề|câu/i.test(r[0] || ''))) { let z = 0; lab.forEach((x, k) => { const p = lab[k - 1]; if (p && (x[0].n < p[0].n || !x[0].sub !== !p[0].sub)) z++; x[2] = z; }); mode = { t: 'h', cols: lab, c: lab[0][1] - 1, row: i }; continue; }
+        if (qc.length || (!mode && i < 6 && full.filter(([c]) => codeOf(c)?.length >= 3).length >= 1 && !kind(r[1] || '').match(/mc|tf/))) {
+          const starts = qc.length ? qc : [0], bl = starts.map((s, k) => ({ q: s, cs: full.filter(([c, j]) => j > s && j < (starts[k + 1] ?? 1e9)).map(([c, j]) => [j, codeOf(c) || (/đáp\s*án|đ\/a|dapan|key/i.test(c) ? 'GỐC' : '')]).filter(x => x[1]) })).filter(b => b.cs.length);
+          if (bl.length) { mode = { t: 'v', bl, row: i }; continue; }
+        }
+        const s = full.length <= 2 && !kind(full[1]?.[0] || '') && !label(full[0][0]) ? secOf(full.map(x => x[0]).join(' ')) : ''; if (s) { sec = s; continue; }
+        if (!mode && label(full[0][0]) && full[1] && kind(full[1][0])) mode = { t: 'v', bl: [{ q: full[0][1], cs: [[full[1][1], 'GỐC']] }], row: i };
+        if (!mode) continue;
+        if (mode.t === 'names') { if (r[mode.sbd] && r[mode.ten]) names[r[mode.sbd].replace(/^0+(?=\d)/, '')] = { name: r[mode.ten], cls: mode.lop >= 0 ? r[mode.lop] || '' : '' }; }
+        else if (mode.t === 'long') { const l = label(r[mode.cau] || ''), v = r[mode.da] || '', c = codeOf(r[mode.made] || ''); if (l && c) put(sec, l, c, v, si + 'l' + (sec ? '' : kind(v))); }
+        else if (mode.t === 'h') { const c = codeOf(r[Math.max(0, mode.c)] || '') || (/đáp\s*án/i.test(r[Math.max(0, mode.c)] || '') || mode.c < 0 ? 'GỐC' : ''); if (c) mode.cols.forEach(([l, j, z]) => put(sec, l, c, r[j] || '', si + 'h' + (sec ? sec : mode.row) + '.' + z)); }
+        else mode.bl.forEach((b, k) => { const l = label(r[b.q] || ''); if (l && b.cs.some(([j]) => r[j])) b.cs.forEach(([j, c]) => put(sec, l, c, r[j] || '', si + 'v' + k + ':' + i)); });
+      }
+    });
+    const keys = Object.fromEntries(codes.map(c => [c, { mc: [], tf: [], sa: [] }])); let tn = null;
+    const order = Q.filter(q => Object.values(q.v).some(Boolean)); // cột để trống ở mọi mã đề là câu không dùng
+    for (const q of order) {
+      const vs = codes.map(c => q.v[c]).filter(Boolean), cnt = {}; vs.forEach(v => { const k = kind(v); cnt[k] = (cnt[k] || 0) + 1; });
+      let t = q.sec || Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || ''; if (q.sub) t = 'tf'; if (t === 'es') continue; q.t = t;
+    }
+    const by = { mc: [], tf: [], sa: [] }; order.filter(q => by[q.t]).forEach(q => by[q.t].push(q)); order.filter(q => q.t === '').forEach(q => warn.push(`Câu ${q.n}: không hiểu đáp án “${Object.values(q.v).find(Boolean) || ''}”.`));
+    for (const t in by) { const a = by[t], uniq = new Set(a.map(q => q.n + q.sub)).size === a.length; if (uniq) a.sort((x, y) => x.n - y.n || x.sub.localeCompare(y.sub)); }
+    for (const c of codes) {
+      by.mc.forEach((q, i) => { const v = (q.v[c] || '').toUpperCase(); keys[c].mc.push(/^[A-D]$/.test(v) ? v : ''); if (!/^[A-D]$/.test(v)) warn.push(`${c === 'GỐC' ? '' : `Mã ${c}, `}trắc nghiệm câu ${i + 1}: ${v ? `“${v}” không phải A, B, C, D` : 'thiếu đáp án'}.`); });
+      let last = null; by.tf.forEach(q => { const v = tfv(q.v[c] || ''); if (q.sub) { if (last === q.n && q.sub !== 'a') keys[c].tf[keys[c].tf.length - 1] += v; else keys[c].tf.push(v); last = q.n; } else { keys[c].tf.push(v); last = null; } });
+      keys[c].tf.forEach((v, i) => v.length !== 4 && warn.push(`${c === 'GỐC' ? '' : `Mã ${c}, `}Đúng/Sai câu ${i + 1}: cần đủ 4 ý, đang có ${v.length}.`));
+      by.sa.forEach((q, i) => { keys[c].sa.push(q.v[c] || ''); if (!q.v[c]) warn.push(`${c === 'GỐC' ? '' : `Mã ${c}, `}trả lời ngắn câu ${i + 1}: thiếu đáp án.`); });
+    }
+    if (codes.length > 1) delete keys['GỐC'];
+    return { keys, names, warn };
+  }
+  const kindRow = (r, nums) => { const v = nums.map(([, j]) => r[j] || '').filter(Boolean); return v.length >= Math.min(3, nums.length) && v.filter(kind).length >= v.length * .5; };
+  return { parse, tfv };
+})();
+if (typeof module !== 'undefined') module.exports = Keys;
+</script>
+<script>
+// Tách đề từ chữ dán hoặc file Word bằng quy tắc, không dùng AI.
+const Parse = (() => {
+  const L = '(?!\\p{L})', clean = s => s.replace(/[⟦⟧]/g, '').replace(/[ \t]+/g, ' ').trim(), marked = s => /⟦/.test(s) && /⟧/.test(s);
+  const typeOf = h => /đúng\s*[\/,–-]?\s*(hoặc|hay)?\s*sai/i.test(h) ? 'tf' : /trả lời ngắn/i.test(h) ? 'sa' : /tự luận/i.test(h) ? 'es' : /nhiều (phương án|lựa chọn)|trắc nghiệm|chọn một/i.test(h) ? 'mc' : '';
+  const PART = /^\s*(?:(?:PHẦN|Phần)\s+(?:[IVX]+|\d+|[A-D])(?!\p{L})|(?:[IVX]+|[A-D])\s*[.:)–-]\s*(?=(?:PHẦN\s+)?(?:TRẮC NGHIỆM|TỰ LUẬN|TRẢ LỜI NGẮN|ĐÚNG)))/u;
+  function parts(text) { // [{type, head, body}]
+    const out = [{ type: '', head: '', body: '' }];
+    for (const l of text.split('\n')) { const s = l.replace(/[⟦⟧]/g, ''); if (PART.test(s)) out.push({ type: typeOf(s), head: s, body: '' }); else { const p = out[out.length - 1]; if (!p.type && p.head && !/^\s*(Câu|Bài)\s*\d/i.test(s) && !p.body.trim()) p.type = typeOf(s); p.body += l + '\n'; } }
+    return out;
+  }
+  const Q = /^[ \t]*⟦?\s*(?:Câu|CÂU|Bài|BÀI)\s*(\d+)\s*⟧?\s*(?:\([^)\n]*\))?\s*[.:)]?[ \t]*⟧?/gm;
+  function cut(body) { const m = [...body.matchAll(Q)]; return { pre: body.slice(0, m[0]?.index ?? body.length), qs: m.map((x, i) => ({ n: +x[1], head: x[0], body: body.slice(x.index + x[0].length, m[i + 1]?.index ?? body.length) })) }; }
+  function options(b, letters, sep) { // tìm A. B. C. D. theo đúng thứ tự
+    const pos = []; let from = 0;
+    for (const c of letters) { const re = new RegExp(`(^|[\\s⟦⟧])(⟦?\\s*)${c}(\\s*⟧?\\s*)${sep}`, 'gmu'); re.lastIndex = from; const m = re.exec(b); if (!m) break; pos.push({ s: m.index + (m[1] === '⟦' ? 0 : m[1].length), e: m.index + m[0].length }); from = m.index + m[0].length; }
+    if (pos.length < 2) return null;
+    return { stem: b.slice(0, pos[0].s), list: pos.map((p, i) => ({ raw: b.slice(p.s, pos[i + 1]?.s ?? b.length), text: b.slice(p.e, pos[i + 1]?.s ?? b.length) })) };
+  }
+  const ANS = /^[ \t]*⟦?\s*(?:Đáp án(?: đúng)?|ĐÁP ÁN|Đáp số|ĐS|Chọn|Trả lời)\s*(?:là|:)?\s*[:.]?[ \t]*(.+)$/m, SOL = /^[ \t]*⟦?\s*(?:Hướng dẫn(?: giải| chấm)?|Lời giải|HƯỚNG DẪN(?: GIẢI| CHẤM)?|LỜI GIẢI|Giải)\s*⟧?\s*[:.]?[ \t]*$|^[ \t]*⟦?\s*(?:Hướng dẫn(?: giải| chấm)|Lời giải)\s*[:.]/m;
+  const ds = s => (clean(s).match(new RegExp(`Đúng|Sai|ĐÚNG|SAI|(?<!\\p{L})[ĐS](?=[ĐS\\s,;.\\-–)]|$)|(?<=[ĐS])[ĐS]${L}`, 'gu')) || []).map(x => /^đ/i.test(x));
+  const nums = s => { const t = s.split('\t').map(clean).filter(Boolean).map(x => x.replace(/^Câu\s*/i, '')).filter(Boolean); return t.length && t.every(x => /^\d{1,2}$/.test(x)) ? t.map(Number) : null; };
+  function keyOf(type, body) { // {số câu: đáp án}
+    const out = {}, ls = body.split('\n');
+    for (let i = 0; i < ls.length - 1; i++) { const a = nums(ls[i]); if (!a || !/\t/.test(ls[i])) continue; let v = ls[i + 1].split('\t').map(clean); while (v.length > a.length && (!v[0] || /^(đáp án|đ\/a|đa|chọn|kq|kết quả)/i.test(v[0]))) v.shift(); v = v.slice(0, a.length);
+      if (v.length === a.length) { a.forEach((n, k) => { if (type === 'mc' && /^[A-D]$/.test(v[k])) out[n] = v[k]; if (type === 'sa' && v[k]) out[n] = v[k]; if (type === 'tf' && ds(v[k]).length > 1) out[n] = ds(v[k]); }); i++; } }
+    if (Object.keys(out).length) return out;
+    if (type === 'mc') for (const m of body.matchAll(/(\d{1,2})\s*[.:)\-–]?\s*([A-D])(?!\p{L})/gu)) out[+m[1]] ??= m[2];
+    if (type === 'sa') for (const m of body.matchAll(/(?:^|[\t;])[ ]*(?:Câu\s*)?(\d{1,2})\s*[.:)\t]\s*([^\t;\n]+)/gm)) out[+m[1]] ??= clean(m[2]).replace(/\.$/, '');
+    if (type === 'tf') { const c = [...body.matchAll(/^[ \t]*(?:Câu\s*)?(\d{1,2})\s*[.:)\t-]/gm)]; c.forEach((m, i) => { const v = ds(body.slice(m.index + m[0].length, c[i + 1]?.index)); if (v.length > 1) out[+m[1]] ??= v; }); }
+    if (type === 'es') for (const q of cut(body).qs) out[q.n] = clean2(q.body);
+    return out;
+  }
+  const clean2 = s => s.split('\n').map(clean).filter(Boolean).join('\n');
+  function parse(text, extra) {
+    text = text.replace(/\r/g, '').normalize('NFC'); extra = (extra || '').normalize('NFC');
+    const sp = Core.splitText(text, 1e9), key = [extra, sp.key].filter(Boolean).join('\n'), body = sp.key ? text.slice(0, text.length - sp.key.length) : text, qs = [];
+    for (const p of parts(body)) {
+      const c = cut(p.body); let ctx = null;
+      const grab = s => { // "Dùng dữ kiện sau cho câu 5 đến 7"
+        const ls = s.split('\n'), i = ls.findIndex(l => /(dùng|dựa|sử dụng|đọc|cho).*câu\s*\d+\s*(?:-|–|đến|và|,)\s*(?:câu\s*)?\d+/i.test(clean(l))); if (i < 0) return s;
+        const m = clean(ls[i]).match(/câu\s*(\d+)\s*(?:-|–|đến|và|,)\s*(?:câu\s*)?(\d+)/i); ctx = { a: +m[1], b: +m[2], t: clean2(ls.slice(i).join('\n')) }; return ls.slice(0, i).join('\n'); };
+      grab(c.pre);
+      for (const q of c.qs) {
+        const mine = ctx && q.n >= ctx.a && q.n <= ctx.b ? ctx.t : ''; let b = grab(q.body), sol = '', a = '';
+        const fig = b.match(/\[\[HINH (\d+)\]\]/); b = b.replace(/\[\[HINH \d+\]\]/g, ''); const s = b.match(SOL); if (s) { sol = clean2(b.slice(s.index).replace(SOL, '')); b = b.slice(0, s.index); }
+        let o4 = options(b, 'ABCD', '[.:)/]\\s*'), oa = options(b, 'abcd', '[.)]\\s*');
+        let t = p.type || (o4 ? 'mc' : oa && oa.list.length === 4 && !/điểm/i.test(q.head) && /đúng|sai/i.test(b) ? 'tf' : 'es'); if (t === 'mc' && !o4) t = oa?.list.length === 4 ? 'tf' : 'es';
+        if (t !== 'es') { const m = b.match(ANS); if (m) { a = clean(m[1]); b = b.replace(ANS, ''); o4 = options(b, 'ABCD', '[.:)/]\\s*'); oa = options(b, 'abcd', '[.)]\\s*'); } }
+        const o = { id: Core.uid(), n: q.n, type: t, ctx: mine, fig: null, _fig: fig && +fig[1], check: false };
+        if (t === 'mc') { o.text = clean2(o4.stem); o.opts = o4.list.map(x => clean(x.text)); const u = o4.list.map(x => marked(x.raw)); o.ans = u.filter(Boolean).length === 1 ? u.indexOf(true) : 'ABCD'.indexOf(a[0] || '-'); o.lock = Core.autoLock(o.opts); }
+        if (t === 'tf') { const ls = (oa || { stem: b, list: [] }); o.text = clean2(ls.stem); const v = ls.list.map(x => { const m = clean(x.text).match(/[\s(\[–-]+(Đúng|Sai|ĐÚNG|SAI|Đ|S)\s*[)\].]*$/u); return m ? /^đ/i.test(m[1]) : null; }), u = ls.list.map(x => marked(x.raw)), k = ds(a);
+          o.opts = ls.list.map((x, i) => v.every(z => z !== null) ? clean(x.text).replace(/[\s(\[–-]+(Đúng|Sai|ĐÚNG|SAI|Đ|S)\s*[)\].]*$/u, '') : clean(x.text)); o._a = v.length && v.every(z => z !== null) ? v : k.length === ls.list.length && k.length ? k : u.some(Boolean) ? u : null; o.ans = o._a || o.opts.map(() => false); if (o.opts.length < 2) continue; }
+        if (t === 'sa') { o.text = clean2(b); o.ans = a.replace(/\.$/, ''); }
+        if (t === 'es') { const m = q.head.match(/(\d+(?:[.,]\d+)?)\s*(?:đ|điểm)/i); o.text = clean2(b); o.rubric = sol; o.pts = m ? Core.num(m[1]) : Core.r2(Core.rubricSum(sol)) || 1; }
+        if (o.text || o.opts) qs.push(o);
+      }
+    }
+    // Ghép bảng đáp án ở cuối
+    if (key) { const ks = parts(key), one = [...new Set(qs.map(q => q.type))]; let i = 0; const order = Core.TYPES.filter(t => one.includes(t));
+      for (const k of ks) { if (!k.body.trim() && !k.head) continue; const t = k.type || (k.head ? order[i] : ks.length === 1 ? null : ''); if (k.head) i++; const list = t ? [t] : t === null ? order : []; for (const y of list) { const m = keyOf(y, k.body), g = qs.filter(q => q.type === y);
+        for (const q of g) { const v = m[q.n]; if (v == null) continue; if (y === 'mc' && q.ans < 0) q.ans = 'ABCD'.indexOf(v); if (y === 'tf' && !q._a && v.length === q.opts.length) q.ans = q._a = v; if (y === 'sa' && !q.ans) q.ans = v; if (y === 'es' && !q.rubric) { q.rubric = v; if (q.pts === 1) q.pts = Core.r2(Core.rubricSum(v)) || 1; } } } } }
+    for (const q of qs) { q.check = q.type === 'mc' ? q.ans < 0 : q.type === 'tf' ? !q._a : q.type === 'sa' ? !q.ans : false; delete q._a; delete q.n; }
+    return qs;
+  }
+  return { parse };
+})();
+if (typeof module !== 'undefined') module.exports = Parse;
+</script>
+<script>
+// Tạo file Word: đề, phiếu trả lời, đáp án. D là thư viện docx.
+const Word = (() => {
+  const PINK = 'C2255C', FILL = 'FFE3EC';
+  const ROMAN = { mc: ['Câu trắc nghiệm nhiều phương án lựa chọn', 'Mỗi câu hỏi chỉ chọn một phương án.'], tf: ['Câu trắc nghiệm đúng sai', 'Trong mỗi ý, học sinh chọn đúng hoặc sai.'], sa: ['Câu trắc nghiệm trả lời ngắn', 'Học sinh chỉ ghi đáp số.'], es: ['Tự luận', 'Trình bày đầy đủ lời giải.'] };
+  function build(D, exam, variants, figs, kind) {
+    const { Paragraph: P, TextRun: R, Table, TableRow, TableCell, WidthType, AlignmentType: A, BorderStyle: B, TabStopType, Footer, PageNumber, ImageRun, VerticalAlign } = D;
+    const runs = (s, o = {}) => String(s ?? '').split('\n').flatMap((l, i) => Core.tokens(l).map((x, j) => new R({ text: x.t, subScript: x.k === 'sub', superScript: x.k === 'sup', ...o, ...(i && !j ? { break: 1 } : {}) })));
+    const p = (c, o = {}) => new P({ spacing: { after: 60, line: 264 }, ...o, children: typeof c === 'string' ? runs(c) : c });
+    const none = { style: B.NONE, size: 0, color: 'FFFFFF' }, clear = { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none };
+    const line = { style: B.SINGLE, size: 6, color: PINK }, grid = { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line };
+    const W = 10200;
+    const cell = (c, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, verticalAlign: VerticalAlign.CENTER, ...o, children: Array.isArray(c) ? c : [c] });
+    const table = (rows, cols, borders) => new Table({ width: { size: cols.reduce((a, b) => a + b, 0), type: WidthType.DXA }, columnWidths: cols, borders, rows });
+    const ctr = (s, o) => p(runs(s, o), { alignment: A.CENTER, spacing: { after: 0 } });
+    const head = (v, title) => [table([new TableRow({ children: [
+      cell([ctr(exam.school || '', { bold: true }), ctr(title || 'ĐỀ KIỂM TRA')], 4300),
+      cell([ctr(exam.title, { bold: true }), ctr(`Môn: ${exam.grade || 'Hoá học'}${exam.time ? ` – Thời gian: ${exam.time} phút` : ''}`), ...(v ? [ctr(`Mã đề: ${v.code}`, { bold: true, size: 28 })] : [])], 5900)] })], [4300, 5900], clear), p('')];
+    const info = () => p([...runs('Họ và tên: '), new R('.'.repeat(62)), ...runs('  Lớp: '), new R('.'.repeat(18))], { spacing: { before: 60, after: 120 } });
+    const fig = q => { const f = figs[q.fig]; if (!f) return []; const w = Math.min(330, f.w), h = Math.round(f.h * w / f.w); return [new P({ alignment: A.CENTER, spacing: { after: 60 }, children: [new ImageRun({ data: f.bytes, transformation: { width: w, height: h } })] })]; };
+    const opts = x => {
+      const m = Math.max(...x.opts.map(o => Core.plain(o).length)), per = m <= 13 && x.opts.length <= 4 ? 4 : m <= 36 ? 2 : 1, out = [];
+      for (let i = 0; i < x.opts.length; i += per) out.push(new P({ spacing: { after: 30, line: 264 }, indent: { left: 280 }, tabStops: [1, 2, 3].map(k => ({ type: TabStopType.LEFT, position: 280 + Math.round(9900 / per) * k })).slice(0, per - 1),
+        children: x.opts.slice(i, i + per).flatMap((o, k) => [...(k ? [new R({ text: '\t' })] : []), new R({ text: 'ABCDEF'[i + k] + '. ', bold: true }), ...runs(o)]) }));
+      return out;
+    };
+    const paper = v => {
+      const L = Core.layout(exam, v), out = [...head(v), info()]; let k = 0;
+      for (const t of Core.TYPES) if (L[t].length) {
+        const pt = t === 'es' ? '' : ` (${t === 'tf' ? 'tối đa ' : ''}${Core.fmt(exam.pts[t])} điểm mỗi câu)`;
+        out.push(p([new R({ text: `PHẦN ${['I', 'II', 'III', 'IV'][k++]}. ${ROMAN[t][0]}`, bold: true }), new R({ text: `${pt}. ${ROMAN[t][1]}`, italics: true })], { spacing: { before: 160, after: 80 }, keepNext: true }));
+        let ctx = '';
+        for (const x of L[t]) {
+          if (x.q.ctx && x.q.ctx !== ctx) out.push(p(runs(x.q.ctx, { italics: true }), { keepNext: true }));
+          ctx = x.q.ctx;
+          out.push(p([new R({ text: `Câu ${x.n}`, bold: true }), ...(t === 'es' ? [new R({ text: ` (${Core.fmt(x.q.pts)} điểm)`, italics: true })] : []), new R({ text: '. ', bold: true }), ...runs(x.text)], { keepNext: t === 'mc' || t === 'tf' }), ...fig(x.q));
+          if (t === 'mc') out.push(...opts(x));
+          if (t === 'tf') x.opts.forEach((o, i) => out.push(p([new R({ text: 'abcdef'[i] + ') ', bold: true }), ...runs(o)], { indent: { left: 280 } })));
+        }
+      }
+      return [...out, p([new R({ text: '––– HẾT –––', bold: true })], { alignment: A.CENTER, spacing: { before: 200 } })];
+    };
+    const sheet = v => {
+      const L = Core.layout(exam, v), out = [...head(v, 'PHIẾU TRẢ LỜI'), info()]; let k = 0; const R4 = ['I', 'II', 'III', 'IV'];
+      const h = (t, s) => out.push(p([new R({ text: `PHẦN ${R4[k++]}. `, bold: true, color: PINK }), ...runs(s)], { spacing: { before: 180, after: 80 }, keepNext: true }));
+      const row = (cells, height) => new TableRow({ cantSplit: true, height: { value: height, rule: 'atLeast' }, children: cells });
+      const lab = (s, w) => cell(ctr(s, { bold: true, color: PINK }), w, { shading: { fill: FILL } }), blank = w => cell(p('', { spacing: { after: 0 } }), w);
+      if (L.mc.length) { h('mc', 'Viết CHỮ IN HOA A, B, C hoặc D vào ô. Muốn sửa: gạch chéo chữ cũ, viết chữ mới bên cạnh.');
+        const c = 1020, rows = []; for (let i = 0; i < L.mc.length; i += 10) { const s = Array.from({ length: 10 }, (_, j) => L.mc[i + j]); rows.push(row(s.map(x => lab(x ? String(x.n) : '', c)), 320), row(s.map(x => blank(c)), 560)); }
+        out.push(table(rows, Array(10).fill(c), grid)); }
+      if (L.tf.length) { h('tf', 'Viết Đ (đúng) hoặc S (sai) vào từng ô.'); const n = Math.max(...L.tf.map(x => x.opts.length)), c = 1300;
+        out.push(table([row([lab('Câu', c), ...Array.from({ length: n }, (_, i) => lab('abcdef'[i] + ')', c))], 320), ...L.tf.map(x => row([lab(String(x.n), c), ...Array.from({ length: n }, () => blank(c))], 500))], Array(n + 1).fill(c), grid)); }
+      if (L.sa.length) { h('sa', 'Ghi đáp số vào ô.'); const rows = []; for (let i = 0; i < L.sa.length; i += 2) rows.push(row([0, 1].flatMap(j => [lab(L.sa[i + j] ? 'Câu ' + L.sa[i + j].n : '', 1100), blank(4000)]), 520)); out.push(table(rows, [1100, 4000, 1100, 4000], grid)); }
+      if (L.es.length) { h('es', `Làm bài bên dưới và mặt sau. Ghi rõ ${L.es.map(x => 'Câu ' + x.n).join(', ')} trước mỗi lời giải.`); for (let i = 0; i < 8; i++) out.push(new P({ spacing: { before: 200, after: 0 }, tabStops: [{ type: TabStopType.RIGHT, position: 10200, leader: 'dot' }], children: [new R({ text: '\t', color: '999999' })] })); }
+      return out;
+    };
+    const keys = () => {
+      const out = [...head(null, 'ĐÁP ÁN VÀ HƯỚNG DẪN CHẤM')], c0 = 1100;
+      const LL = variants.map(v => [v, Core.layout(exam, v)]);
+      const mk = (t, title, show, per) => { const n = LL[0][1][t].length; if (!n) return; out.push(p([new R({ text: title, bold: true })], { spacing: { before: 200, after: 80 }, keepNext: true }));
+        for (let i = 0; i < n; i += per) { const m = Math.min(per, n - i), w = Math.floor((W - c0) / per);
+          out.push(table([['Mã đề', ...Array.from({ length: m }, (_, j) => 'Câu ' + (i + j + 1))], ...LL.map(([v, L]) => [v.code, ...L[t].slice(i, i + m).map(show)])].map((r, ri) => new TableRow({ cantSplit: true, children: r.map((s, ci) => cell(ctr(s, { bold: !ri || !ci, size: 22 }), ci ? w : c0, ri ? {} : { shading: { fill: FILL } })) })), [c0, ...Array(m).fill(w)], grid), p('')); } };
+      mk('mc', 'Trắc nghiệm', x => x.ans, 10); mk('tf', 'Đúng/Sai (theo thứ tự a, b, c, d)', x => x.ans.join(' '), 5); mk('sa', 'Trả lời ngắn', x => String(x.ans).split('|').join(' hoặc '), 5);
+      if (LL[0][1].es.length) { out.push(p([new R({ text: 'Tự luận', bold: true })], { spacing: { before: 200 } })); for (const x of LL[0][1].es) { const at = LL.map(([v, L]) => [v.code, L.es.find(y => y.q.id === x.q.id)?.n]), same = at.every(a => a[1] === x.n);
+        out.push(p([new R({ text: `Câu ${same ? x.n : at.map(a => `${a[1]} (mã ${a[0]})`).join(', ')} – ${Core.fmt(x.q.pts)} điểm. `, bold: true }), ...runs(x.text, { italics: true })]), p(x.q.rubric || '')); } }
+      return out;
+    };
+    const sec = (children, foot) => ({ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 800, bottom: 800, left: 850, right: 850 }, pageNumbers: { start: 1 } } },
+      footers: { default: new Footer({ children: [new P({ alignment: A.RIGHT, children: [new R({ text: foot + 'Trang ', size: 20 }), new R({ children: [PageNumber.CURRENT], size: 20 })] })] }) }, children });
+    const sections = kind === 'key' ? [sec(keys(), '')] : variants.map(v => sec((kind === 'sheet' ? sheet : paper)(v), `Mã đề ${v.code} – `));
+    return new D.Document({ creator: 'Chấm và trộn đề', title: exam.title, styles: { default: { document: { run: { font: 'Times New Roman', size: 24 } } } }, sections });
+  }
+  return { build };
+})();
+if (typeof module !== 'undefined') module.exports = Word;
+</script>
+<script>
+{
+const { esc, rich, fmt, num, NAMES, TYPES, uid } = Core, $ = i => document.getElementById(i), main = $('main');
+const S = { view: 'home', exams: [], exam: null, res: [], figs: {}, edit: null, adding: false, draft: { text: '', key: '' }, docFigs: [], bad: [], per: 1, pre: null, run: 0, jobs: [], pend: [], keyWarn: [], prev: null, busy: null, ready: false };
+const photos = {}; // ảnh phiếu đã mở
+const WEB = true, sample = null, canPics = false, ERR = {}, FATAL = []; let ctl = null;
+let db = null, base = 'local', stop = false, cur = null, undo = null;
+
+// ---- Lưu trữ: mỗi giáo viên có vùng riêng ----
+const timers = {}, chain = {};
+const status = t => $('save').textContent = t;
+const path = (c, id) => `${base}/lists/${c}/${id}`;
+function put(col, o, wait = 600) {
+  if (!db) return; status('Đang lưu…'); const k = path(col, o.id); clearTimeout(timers[k]);
+  timers[k] = setTimeout(() => { delete timers[k]; chain[k] = (chain[k] || Promise.resolve()).then(() => db.doc(k).set(JSON.parse(JSON.stringify(o)))).then(() => status('Đã lưu'), e => { console.error(e); status('Chưa lưu được'); toast('Chưa lưu được thay đổi. Có thể máy đã hết chỗ trống. Hãy tải bản sao lưu.'); }); }, wait);
+}
+function drop(col, id) { if (!db) return; const k = path(col, id); clearTimeout(timers[k]); delete timers[k]; chain[k] = (chain[k] || Promise.resolve()).then(() => db.doc(k).delete()).catch(e => { console.error(e); toast('Chưa xoá được Thử lại sau.'); }); }
+const all = async c => db ? (await db.collection(`${base}/lists/${c}`).get()).docs.map(d => JSON.parse(JSON.stringify(d.data()))) : null;
+const saveExam = () => put('exams', S.exam);
+const saveRes = r => put('results-' + S.exam.id, r);
+
+function toast(t, un) { const e = $('toast'); ($('dlg').open ? $('dlg') : $('cam').open ? $('cam') : document.body).append(e); e.hidden = false; e.textContent = ''; const s = document.createElement('span'); s.textContent = t; e.append(s); undo = un; if (un) { const b = document.createElement('button'); b.textContent = 'Hoàn tác'; b.dataset.a = 'undo'; e.append(b); } clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 7000); }
+const errText = e => e?.vi || 'Có lỗi xảy ra. Hãy thử lại.';
+// Dữ liệu nằm trong IndexedDB của trình duyệt này, không gửi đi đâu
+function openStore() {
+  return new Promise((ok, no) => { const q = indexedDB.open('cham-tron-de', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => no(q.error); q.onsuccess = () => {
+    const D = q.result, run = (m, f) => new Promise((y, n) => { const t = D.transaction('kv', m), r = f(t.objectStore('kv')); t.oncomplete = () => y(r.result); t.onerror = t.onabort = () => n(t.error); });
+    const R = p => IDBKeyRange.bound(p + '/', p + '/\uffff');
+    ok({ doc: k => ({ set: v => run('readwrite', s => s.put(v, k)), delete: () => run('readwrite', s => s.delete(k)) }), collection: c => ({ get: async () => ({ docs: (await run('readonly', s => s.getAll(R(c)))).map(v => ({ data: () => v })) }) }),
+      dump: async () => { const [k, v] = await Promise.all([run('readonly', s => s.getAllKeys()), run('readonly', s => s.getAll())]); return k.map((x, i) => [x, v[i]]); }, load: a => run('readwrite', s => { let r; for (const [k, v] of a) r = s.put(v, k); return r || s.count(); }) }); }; });
+}
+const lib = src => lib[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/' + src; s.onload = ok; s.onerror = () => { delete lib[src]; no({ vi: 'Không tải được thư viện. Kiểm tra mạng rồi thử lại.' }); }; document.head.append(s); });
+// ---- Ảnh và chữ từ Word ----
+async function shrink(file, max, q = .86) {
+  let b; try { b = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw { vi: `Không mở được ảnh ${file.name || ''}. Hãy dùng ảnh JPG hoặc PNG.` }; }
+  const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); b.close();
+  return { c, blob: await new Promise(r => c.toBlob(r, 'image/jpeg', q)) };
+}
+async function makeFig(file) { const { c } = await shrink(file, 640); let q = .85, u; do { u = c.toDataURL('image/jpeg', q); q -= .15; } while (u.length > 160000 && q > .2); return { id: uid(), src: u, w: c.width, h: c.height }; }
+const bytes = u => Uint8Array.from(atob(u.split(',')[1]), c => c.charCodeAt(0));
+function htmlText(html, figs) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'); doc.querySelectorAll('style,script,head').forEach(e => e.remove());
+  const walk = (n, k) => {
+    if (n.nodeType === 3) { const t = n.data.replace(/[\s\u00a0]+/g, ' '); return k === 'sub' ? Core.toSub(t) : k === 'sup' ? Core.toSup(t) : t; }
+    if (n.nodeType !== 1) return ''; const g = n.tagName, st = n.getAttribute('style') || '';
+    if (g === 'BR') return '\n';
+    if (g === 'IMG') { const s = n.getAttribute('src') || ''; if (figs && /^data:image\/(png|jpe?g|gif|webp|bmp)/.test(s)) { figs.push(s); return ` [[HINH ${figs.length}]] `; } return ''; }
+    const kk = g === 'SUB' || /vertical-align:\s*sub/.test(st) ? 'sub' : g === 'SUP' || /vertical-align:\s*super/.test(st) ? 'sup' : k;
+    let t = [...n.childNodes].map(c => walk(c, kk)).join('');
+    if (t.trim() && (g === 'U' || /text-decoration:[^;]*underline|(^|[;\s])color:\s*(red|#f00\b|#ff0000)/i.test(st))) t = `⟦${t}⟧`;
+    return /^(P|DIV|LI|TR|H[1-6])$/.test(g) ? t + '\n' : /^T[DH]$/.test(g) ? t.trim() + '\t' : t;
+  };
+  return walk(doc.body, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// ---- Nhập đề ----
+async function runImport() {
+  const t = S.draft.text.trim(); if (!t) return toast('Hãy dán chữ hoặc chọn file Word trước.');
+  const qs = Parse.parse(t, S.draft.key.trim()); if (!qs.length) return toast('Không tìm thấy câu nào. Mỗi câu cần bắt đầu bằng “Câu 1.”, “Câu 2.” ở đầu dòng.');
+  for (const q of qs) { const src = S.docFigs[q._fig - 1]; if (q._fig) try { if (!src) throw 0; const f = await makeFig(new Blob([bytes(src)])); S.figs[f.id] = f; put('figs-' + S.exam.id, f, 0); q.fig = f.id; } catch { q.needFig = true; } delete q._fig; }
+  S.exam.questions.push(...qs); if (S.exam.questions.length === qs.length && qs.some(q => q.type === 'es')) { /* giữ thang điểm mặc định, giáo viên chỉnh sau */ }
+  saveExam(); S.adding = false; S.draft = { text: '', key: '' }; S.docFigs = []; render(); const k = qs.filter(q => q.check).length;
+  toast(`Đã thêm ${qs.length} câu.${k ? ` ${k} câu chưa có đáp án, hãy chọn đáp án.` : ' Hãy xem lại một lượt.'}`);
+}
+
+// ---- Đọc phiếu 40-8-6 bằng thuật toán ----
+const needAI = e => !WEB && (formOf(e) === 'ai' || e.questions.some(q => q.type === 'es'));
+const formOf = e => e.sheet || (Core.isKey(e) ? 'f25' : WEB ? 'own' : 'ai');
+const cnt = e => { const L = Core.layout(e, Core.original(e)); return Object.fromEntries(TYPES.map(t => [t, L[t].length])); };
+const toCanvas = d => { const c = document.createElement('canvas'); c.width = d.width; c.height = d.height; c.getContext('2d').putImageData(new ImageData(d.data, d.width, d.height), 0, 0); return c; };
+function scanForm(c, e) { // c: canvas ảnh phiếu
+  const im = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), own = formOf(e) === 'own', o = own ? Omr.read(im, cnt(e)) : Form.read(im, cnt(e)); if (!o) return null;
+  if (!own) o.nameImg = toCanvas(Form.crop(im, o.map, 73, 37.5, 125, 60.7, 6.5)).toDataURL('image/jpeg', .6); return o;
+}
+function markForm(c, o) { const x = c.getContext('2d'); x.strokeStyle = '#e8112d'; x.lineWidth = Math.max(2, o.mm * .45); for (const p of o.marks) { x.beginPath(); x.arc(p[0], p[1], o.mm * 2.7, 0, 7); x.stroke(); } }
+const NOFORM = { vi: 'Không thấy đủ các ô vuông đen của phiếu. Chụp lại sao cho thấy trọn tờ, phẳng và đủ sáng.' };
+const nameTag = r => !r.name && r.nameImg ? `<img class="nm" src="${esc(r.nameImg)}" alt="Lớp và họ tên viết tay">` : '';
+const sheetSel = () => { const v = formOf(S.exam), o = WEB ? [['f25', 'Phiếu 40 – 8 – 6 (mẫu thi tốt nghiệp)'], ['own', 'Phiếu in từ áp này']] : [['f25', 'Phiếu 40 – 8 – 6 (đọc bằng code, không tốn lượt)'], ['ai', 'Phiếu khác (AI đọc, tốn lượt Claude)']]; return `<label>Loại phiếu<select id="x-sheet" data-e="sheet">${o.map(x => `<option value="${x[0]}" ${x[0] === v ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>`; };
+const capWarn = e => { const n = cnt(e), w = [], C = Form.CAP; if (formOf(e) === 'f25') { if (n.mc > C.mc || n.tf > C.tf || n.sa > C.sa) w.push('Đáp án có nhiều câu hơn phiếu 40 – 8 – 6. Hãy kiểm tra file hoặc loại phiếu.'); } return w.map(x => `<p class="note">${x}</p>`).join(''); };
+
+// ---- Chấm phiếu ----
+const counts = cnt;
+const roster = e => String(e.roster || '').split('\n').map(x => x.replace(/^\s*\d+\s*[.)\t-]\s*/, '').trim()).filter(Boolean);
+const nameAt = (e, i) => roster(e)[i - 1] || '';
+function blankRead(o = {}) { const e = S.exam, r = { id: uid(), at: Date.now(), ok: false, ...Core.cleanRead({ ...o, name: nameAt(e, o.stt) || e.names?.[String(o.sbd || '').replace(/^0+(?=\d)/, '')]?.name || '', cls: e.names?.[String(o.sbd || '').replace(/^0+(?=\d)/, '')]?.cls || e.cls || '', tf: (o.tf || []).map(x => [0, 1, 2, 3].map(k => x[k])) }, e), stt: o.stt || 0, nameImg: o.nameImg || '' }; if (!r.code && !r.unsure.includes('code')) r.unsure.push('code'); r.esFail = r.es.length > 0; return r; }
+async function gradeOne(p) { // bài vừa quét bằng camera
+  const e = S.exam, r = blankRead(p.pre), b = await createImageBitmap(p.pics[0].blob), k = Math.min(1, 1200 / Math.max(b.width, b.height)), d = document.createElement('canvas'); d.width = b.width * k; d.height = b.height * k; d.getContext('2d').drawImage(b, 0, 0, d.width, d.height);
+  put('pics-' + e.id, { id: r.id, src: d.toDataURL('image/jpeg', .62) }, 0); S.res.push(r); saveRes(r); p.st = 'xong'; p.rid = r.id;
+}
+async function runGrade(files) {
+  const e = S.exam; S.bad = []; stop = false; S.busy = { t: 'Đang đọc phiếu', n: 0, of: files.length }; render(); let good = 0, dup = 0;
+  for (const f of files) {
+    if (stop) break;
+    try {
+      const { c } = await shrink(f, 2200), o = scanForm(c, e); if (!o) throw NOFORM;
+      const r = blankRead(o); markForm(c, o);
+      const k = Math.min(1, 1200 / Math.max(c.width, c.height)), d = document.createElement('canvas'); d.width = c.width * k; d.height = c.height * k; d.getContext('2d').drawImage(c, 0, 0, d.width, d.height);
+      put('pics-' + e.id, { id: r.id, src: d.toDataURL('image/jpeg', .62) }, 0); if (r.stt && S.res.some(y => y.stt === r.stt)) dup++; S.res.push(r); saveRes(r); good++;
+    } catch (err) { console.error(err); S.bad.push({ url: URL.createObjectURL(f), err: errText(err) }); }
+    S.busy.n++; render(); await new Promise(r => setTimeout(r));
+  }
+  S.busy = null; render(); toast(`Đã đọc ${good} phiếu.${S.bad.length ? ` ${S.bad.length} ảnh chưa đọc được.` : ''}${dup ? ` ${dup} phiếu trùng số thứ tự, hãy kiểm tra.` : ''}`);
+}
+const flags = r => { const s = Core.score(S.exam, r), f = []; if (!s) f.push('chưa rõ mã đề'); if (!r.name) f.push(r.stt ? `số ${r.stt} chưa có tên` : 'chưa rõ học sinh'); if (r.stt && S.res.some(x => x !== r && x.stt === r.stt)) f.push('trùng số thứ tự'); if (r.sbd && S.res.some(x => x !== r && x.sbd === r.sbd)) f.push('trùng số báo danh'); const z = r.nameImg ? r.mc.filter(x => !x).length : 0; if (z) f.push(`${z} câu bỏ trống`); if (r.esFail) f.push('chưa nhập điểm tự luận'); const u = (r.unsure || []).length; if (u) f.push(`${u} chỗ tô chưa rõ`); return f; };
+
+// ---- Màn hình ----
+const busyBar = () => S.busy ? `<div class="panel" role="status"><div class="row"><b class="grow">${S.busy.t}: ${S.busy.n}/${S.busy.of}</b><button data-a="stop">Dừng</button></div><progress max="${S.busy.of}" value="${S.busy.n}"></progress></div>` : '';
+const V = {
+  home: () => `<div class="stackv" style="gap:32px"><section class="hero"><div class="stackv"><h1>Quét bài, có điểm ngay</h1><p>Đã thi xong bằng đề của trường? Nạp file Excel đáp án rồi quét phiếu 40 – 8 – 6. Chưa có đề? Đưa đề vào từ Word, in nhiều mã đề kèm phiếu tô, rồi chụp phiếu của học sinh. Điểm trắc nghiệm có ngay; tự luận bạn chấm theo từng bước, áp cộng điểm.</p><div class="row"><button class="main" data-a="newkey">Chấm đề đã thi</button><button data-a="new">Soạn và trộn đề</button><button class="text" data-a="demo">Xem đề mẫu</button></div></div>
+<div class="omr" aria-hidden="true"><b>Phần I</b><div>${[1, 2, 3, 4, 5, 6].map(i => `<i>${i}</i>`).join('')}${[0, 1, 2, 3].map(r => [1, 3, 0, 2, 1, 0].map(c => `<u class="${c === r ? 'on' : ''}">${'ABCD'[r]}</u>`).join('')).join('')}</div><b>Phần IV</b><p>CaCO<sub>3</sub> + 2HCl → CaCl<sub>2</sub> + CO<sub>2</sub> + H<sub>2</sub>O</p></div></section>
+<section><h2>Đề của bạn</h2><div style="margin-top:12px">${S.exams.length ? S.exams.map(e => `<div class="item"><button data-open="${esc(e.id)}"><b>${esc(e.title || 'Chưa đặt tên')}</b><br><span class="mute">${Core.count(e)} câu, ${(e.variants || []).length || 1} mã đề${Core.isKey(e) ? ', chỉ chấm' : ''}</span></button><button class="text danger" data-delx="${esc(e.id)}">Xoá</button></div>`).join('') : '<p class="mute">Chưa có đề nào. Đề bạn tạo sẽ nằm ở đây.</p>'}</div></section>
+<section class="panel"><h3>Sao lưu</h3><p>Đề và điểm chỉ nằm trong trình duyệt trên máy này. Hãy tải bản sao lưu sau mỗi lần chấm, hoặc dùng nó để chuyển sang máy khác.</p><div class="row"><button data-a="backup">Tải bản sao lưu</button><label class="btn file"><input id="b-file" type="file" accept=".json,application/json" data-f="restore"><span>Mở bản sao lưu</span></label></div></section></div>`,
+
+  de: () => { if (Core.isKey(S.exam)) return keyView(); const e = S.exam, tot = Core.maxTotal(e), chk = e.questions.filter(q => q.check).length, has = t => e.questions.some(q => q.type === t);
+    return `<div class="stackv" style="gap:24px"><div class="fields"><label style="grid-column:1/-1">Tên bài kiểm tra<input id="e-title" data-e="title" value="${esc(e.title)}"></label><label>Trường<input id="e-school" data-e="school" value="${esc(e.school)}"></label><label>Môn, khối<input id="e-grade" data-e="grade" value="${esc(e.grade)}"></label><label>Thời gian (phút)<input id="e-time" data-e="time" inputmode="numeric" value="${esc(e.time)}"></label></div>
+${S.adding || !e.questions.length ? importPanel() : `<div class="row"><button class="main" data-a="add">Nhập thêm câu</button>${TYPES.map(t => `<button class="text" data-blank="${t}">+ ${NAMES[t]}</button>`).join('')}</div>`}${busyBar()}
+${e.questions.length ? `<div class="panel"><div class="row"><h3 class="grow">Thang điểm</h3><b>Tổng ${fmt(tot)} điểm</b></div><div class="fields">${[['mc', 'Mỗi câu trắc nghiệm'], ['tf', 'Mỗi câu Đúng/Sai'], ['sa', 'Mỗi câu trả lời ngắn']].filter(x => has(x[0])).map(([t, l]) => `<label>${l}<input id="p-${t}" data-p="${t}" inputmode="decimal" value="${fmt(e.pts[t])}"></label>`).join('')}</div><p class="mute">${tot !== 10 ? `Tổng đang là ${fmt(tot)}, chưa phải 10. ` : ''}${has('tf') ? 'Câu Đúng/Sai 4 ý: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% số điểm của câu. ' : ''}Điểm từng câu tự luận sửa ở chính câu đó.</p></div>` : ''}
+${chk ? `<p class="note"><b>${chk} câu chưa có đáp án.</b> Không tìm thấy đáp án trong đề. Chạm vào phương án đúng, rồi bấm Đã kiểm tra.</p>` : ''}
+${TYPES.filter(has).map(t => `<section><h2>${NAMES[t]}</h2><div style="margin-top:10px">${e.questions.filter(q => q.type === t).map((q, i) => card(q, i + 1)).join('')}</div></section>`).join('')}
+${e.questions.length ? '<div class="row"><button class="main" data-go="tron">Tiếp: trộn đề</button></div>' : ''}</div>`; },
+
+  tron: () => { const e = S.exam, o = e.mix ||= { n: 4, start: 101, q: true, opt: true, tf: true, es: false }, vs = e.variants || [];
+    if (!e.questions.length) return '<p>Đề chưa có câu hỏi. Hãy nhập câu ở mục Đề trước.</p>';
+    const inV = vs[0] && TYPES.reduce((s, t) => s + (vs[0].order[t] || []).length, 0), stale = vs.length && inV !== e.questions.length, v = vs.find(x => x.code === S.prev), L = v && Core.layout(e, v);
+    return `<div class="stackv" style="gap:24px"><div class="panel"><div class="fields"><label>Số mã đề<input id="m-n" data-m="n" type="number" min="1" max="24" value="${esc(o.n)}"></label><label>Bắt đầu từ mã<input id="m-start" data-m="start" type="number" min="1" max="9000" value="${esc(o.start)}"></label></div>
+<div>${[['q', 'Đảo thứ tự câu trong từng phần'], ['opt', 'Đảo phương án A, B, C, D'], ['tf', 'Đảo các ý trong câu Đúng/Sai'], ['es', 'Đảo thứ tự câu tự luận']].map(([k, l]) => `<label class="c"><input type="checkbox" id="m-${k}" data-m="${k}" ${o[k] ? 'checked' : ''}>${l}</label>`).join('')}</div>
+<div class="row"><button class="main" data-a="mix">${vs.length ? S.res.length ? 'Thêm mã đề' : 'Trộn lại' : 'Trộn đề'}</button></div><p class="mute">Câu dùng chung dữ kiện luôn đi liền nhau. Câu có phương án kiểu “Cả A và B” được giữ nguyên thứ tự.${S.res.length ? ' Đã có bài chấm nên các mã cũ được giữ lại.' : ''}</p></div>
+${stale ? '<p class="note">Bạn đã thêm câu sau khi trộn, các câu đó chưa có trong mã đề. Hãy trộn lại trước khi in.</p>' : ''}
+${vs.length ? `<section class="stackv"><h2>File để in</h2><div class="row"><button class="main" data-dl="paper">Tải đề (Word)</button><button data-dl="key">Tải đáp án (Word)</button></div></section>
+${sheetBox(e, vs)}
+<section class="stackv"><h2>Xem mã đề</h2><div class="row">${vs.map(x => `<button data-v="${esc(x.code)}" ${x.code === S.prev ? 'class="main"' : ''}>${esc(x.code)}</button>`).join('')}</div>${L ? TYPES.filter(t => L[t].length).map(t => `<div><h3>${NAMES[t]}</h3>${L[t].map(x => `<div class="q">${x.q.ctx ? `<p class="ctx">${rich(x.q.ctx)}</p>` : ''}<p><b>Câu ${x.n}.</b> ${rich(x.text)}</p>${figImg(x.q)}${x.opts.map((o, i) => { const good = t === 'mc' ? 'ABCDEF'[i] === x.ans : x.ans[i] === 'Đ'; return `<p>${t === 'mc' ? 'ABCDEF'[i] + '.' : 'abcdef'[i] + ')'} ${rich(o)}${t === 'tf' ? ` <b>(${x.ans[i]})</b>` : good ? ' <b>(đúng)</b>' : ''}</p>`; }).join('')}${t === 'sa' ? `<p><b>Đáp số: ${rich(x.ans)}</b></p>` : ''}</div>`).join('')}</div>`).join('') : ''}</section>` : sheetBox(e, vs)}</div>`; },
+
+  cham: () => { const e = S.exam; if (!Core.count(e)) return Core.isKey(e) ? '<p>Chưa có đáp án. Hãy nạp file Excel ở mục Đáp án trước.</p>' : '<p>Đề chưa có câu hỏi. Hãy nhập câu ở mục Đề trước.</p>';
+    const chk = e.questions.filter(q => q.check).length, rs = S.res.slice().sort((a, b) => a.ok - b.ok || b.at - a.at), names = roster(e), miss = names.map((x, i) => [i + 1, x]).filter(x => !S.res.some(r => r.stt === x[0]));
+    return `<div class="stackv" style="gap:24px">${chk ? `<p class="note">Còn ${chk} câu chưa có đáp án. Hãy chọn đáp án ở mục Đề trước khi chấm.</p>` : ''}
+<details class="panel" ${names.length || Core.isKey(e) ? '' : 'open'} ${formOf(e) === 'f25' ? 'hidden' : ''}><summary><b>Danh sách lớp${names.length ? `: ${esc(e.cls || '')} ${names.length} học sinh` : ''}</b></summary><label>Lớp<input id="c-cls" data-e="cls" value="${esc(e.cls)}"></label><label>Họ tên học sinh, mỗi dòng một em, theo đúng số thứ tự<textarea id="c-roster" data-e="roster" rows="6" placeholder="Nguyễn Văn An&#10;Trần Thị Bình">${esc(e.roster)}</textarea></label></details>
+${capWarn(e)}<div class="panel"><h3>Phiếu trả lời đã tô</h3>${sheetSel()}<div class="row"><button class="main" data-a="cam" ${S.busy ? 'disabled' : ''}>Quét bằng camera</button><label class="btn file"><input id="g-files" type="file" accept="image/*" multiple data-f="work" ${S.busy ? 'disabled' : ''}><span>Chọn ảnh có sẵn</span></label><button data-a="manual">Nhập tay một bài</button></div><p class="mute">Mỗi ảnh một phiếu, chọn nhiều ảnh một lúc được. Đặt phiếu phẳng, chụp đủ sáng, thấy trọn tờ giấy.</p>
+${S.bad.map((b, i) => `<div class="row"><img src="${b.url}" alt="Ảnh chưa đọc được ${i + 1}" style="height:84px"><p class="danger grow">${esc(b.err)}</p></div>`).join('')}</div>${busyBar()}
+<section><h2>Bài đã chấm</h2><div style="margin-top:8px">${rs.length ? rs.map(r => { const s = Core.score(e, r), f = flags(r); return `<div class="item"><button data-rv="${esc(r.id)}"><b>${esc(r.name || 'Chưa có tên')}</b> <span class="mute">${r.stt ? 'số ' + esc(r.stt) : ''} ${r.code && r.code !== 'GỐC' ? 'mã ' + esc(r.code) : ''}</span><br><span class="mute">${r.ok ? 'Đã duyệt' : f.length ? 'Cần xem: ' + f.join(', ') : 'Đọc rõ, chưa duyệt'}</span>${nameTag(r)}</button><b style="font-size:24px">${s ? fmt(s.total) : '?'}</b></div>`; }).join('') : '<p class="mute">Chưa có bài nào.</p>'}</div>${rs.some(r => !r.ok && !flags(r).length) ? '<div class="row" style="margin-top:12px"><button data-a="okall">Duyệt mọi bài đọc rõ</button></div>' : ''}${S.res.length && miss.length ? `<p class="mute" style="margin-top:12px">Chưa có bài của: ${miss.map(x => esc(x[1])).join(', ')}.</p>` : ''}</section></div>`; },
+
+  diem: () => { const e = S.exam, rows = S.res.map(r => ({ r, s: Core.score(e, r) })).filter(x => x.s).sort((a, b) => a.r.name.split(' ').pop().localeCompare(b.r.name.split(' ').pop(), 'vi') || a.r.name.localeCompare(b.r.name, 'vi')), mx = Core.maxTotal(e) || 1;
+    if (!rows.length) return '<p>Chưa có điểm. Chấm bài xong, bảng điểm và các câu học sinh sai nhiều sẽ hiện ở đây.</p>';
+    const h = Array(10).fill(0), by = {}; rows.forEach(({ s }) => { h[Math.min(9, Math.floor(s.total / mx * 10 + 1e-9))]++; s.items.forEach(i => { const b = by[i.id] ||= { g: 0, m: 0 }; b.g += i.pts; b.m += i.max; }); });
+    const hi = Math.max(...h), idx = Core.layout(e, Core.original(e)), many = Core.isKey(e) && (e.variants || []).length > 1, wk = (many ? e.variants : [Core.original(e)]).flatMap(v => { const Z = Core.layout(e, v); return TYPES.flatMap(t => Z[t].map(x => ({ t, x, v: many && t !== 'es' ? v.code : '', seen: by[x.q.id]?.m, k: by[x.q.id]?.m ? by[x.q.id].g / by[x.q.id].m : 1 }))); }).filter((w, i, a) => w.k < .7 && a.findIndex(z => z.x.q.id === w.x.q.id) === i).sort((a, b) => a.k - b.k).slice(0, 6), pend = S.res.filter(r => !r.ok).length, col = TYPES.filter(t => idx[t].length);
+    return `<div class="stackv" style="gap:28px"><div class="stats"><div><strong>${fmt(rows.reduce((a, x) => a + x.s.total, 0) / rows.length)}</strong>điểm trung bình / ${fmt(mx)}</div><div><strong>${rows.length}</strong>bài</div><div class="bars" role="img" aria-label="Phân bố điểm theo thang 10">${h.map((n, i) => `<span>${n || ''}<i style="height:${n / hi * 75}px"></i>${i}–${i + 1}</span>`).join('')}</div></div>
+${pend ? `<p class="note">${pend} bài chưa duyệt. Hãy xem lại ở mục Chấm trước khi công bố điểm.</p>` : ''}
+<section class="stackv"><div class="row"><h2 class="grow">Bảng điểm</h2><button class="main" data-a="xlsx">Tải Excel</button></div><div class="scroll"><table><thead><tr><th class="l">Họ tên</th><th>Mã</th>${col.map(t => `<th>${{ mc: 'TN', tf: 'Đ/S', sa: 'TLN', es: 'TL' }[t]}</th>`).join('')}<th>Tổng</th></tr></thead><tbody>${rows.map(({ r, s }) => `<tr><td class="l"><button class="text" style="padding:0;text-align:left" data-rv="${esc(r.id)}">${esc(r.name || 'Chưa có tên')}</button></td><td>${esc(r.code)}</td>${col.map(t => `<td>${fmt(s[t])}</td>`).join('')}<td><b>${fmt(s.total)}</b></td></tr>`).join('')}</tbody></table></div></section>
+${wk.length ? `<section class="stackv"><h2>Câu cần chữa kỹ</h2>${wk.map(w => `<div><p><b>${NAMES[w.t]}, câu ${w.x.n}${w.v ? ` mã ${esc(w.v)}` : Core.isKey(e) ? '' : ' đề gốc'}: đạt ${Math.round(w.k * 100)}% điểm</b></p>${w.x.text ? `<p>${rich(w.x.text)}</p>` : ''}<progress max="1" value="${w.k}"></progress></div>`).join('')}</section>` : ''}</div>`; },
+};
+const figImg = q => q.fig && S.figs[q.fig] ? `<img class="fig" src="${esc(S.figs[q.fig].src)}" alt="Hình của câu hỏi">` : '';
+const importPanel = () => `<div class="panel"><h3>Đưa câu hỏi vào</h3><div class="row"><label class="btn main file"><input id="i-doc" type="file" accept=".docx,.txt" data-f="doc"><span>Chọn file Word</span></label></div>
+<label>Hoặc dán chữ từ Word vào đây<textarea id="i-text" data-d="text" rows="8" placeholder="PHẦN I. Trắc nghiệm&#10;Câu 1. …&#10;A. …  B. …  C. …  D. …">${esc(S.draft.text)}</textarea></label><label>Bảng đáp án (nếu nằm ở chỗ khác), ví dụ 1A 2C 3B<textarea id="i-key" data-d="key" rows="2">${esc(S.draft.key)}</textarea></label>
+<div class="row"><button class="main" data-a="import">Tách câu hỏi</button>${S.exam.questions.length ? '<button class="text" data-a="noadd">Đóng</button>' : TYPES.map(t => `<button class="text" data-blank="${t}">+ ${NAMES[t]}</button>`).join('')}</div>
+<details><summary>Cách trình bày để tách đúng</summary><p>Mỗi câu bắt đầu bằng “Câu 1.” ở đầu dòng. Phương án ghi A. B. C. D.; ý Đúng/Sai ghi a) b) c) d). Đáp án đúng gạch chân hoặc tô đỏ, ghi dòng “Đáp án: B” dưới câu, hoặc để bảng ĐÁP ÁN cuối file. Nên có các dòng PHẦN I, PHẦN II… Số thứ tự và chữ A. B. C. D. phải gõ tay, không dùng đánh số tự động của Word. Công thức gõ bằng Equation hoặc MathType không lấy được: hãy chụp màn hình rồi bấm Sửa, Thêm hình.</p></details></div>`;
+function sheetBox(e, vs) { const n = counts(e), w = []; if (!e.questions.length) return ''; if (n.mc > Omr.CAP.mc) w.push('Phiếu có tối đa 40 câu trắc nghiệm.'); if (n.tf > Omr.CAP.tf) w.push('Phiếu có tối đa 8 câu Đúng/Sai.'); if (n.sa > Omr.CAP.sa) w.push('Phiếu có tối đa 6 câu trả lời ngắn.');
+  if (e.questions.some(q => q.opts?.length > 4)) w.push('Có câu nhiều hơn 4 phương án, phiếu chỉ có 4 ô.'); const bad = e.questions.filter(q => q.type === 'sa' && q.ans && !Omr.fits(q.ans)); if (bad.length) w.push(`Đáp số ${bad.map(q => '“' + rich(q.ans) + '”').join(', ')} không tô được. Phiếu chỉ nhận số, tối đa 4 ký tự kể cả dấu phẩy và dấu trừ.`);
+  return `<section class="stackv"><h2>Phiếu tô trả lời</h2>${w.map(x => `<p class="note">${x} Phần này bạn phải nhập tay khi duyệt bài.</p>`).join('')}<div class="row">${vs.length ? '<button class="main" data-print="code">In phiếu có sẵn mã đề</button>' : ''}<button data-print="blank" ${vs.length ? '' : 'class="main"'}>${vs.length ? 'In phiếu để trống mã đề' : 'In phiếu trả lời'}</button></div><p class="mute">In khổ A4. Có thể in một tờ rồi photo. Học sinh làm tự luận trên giấy riêng.</p></section>`; }
+function card(q, n) {
+  const id = esc(q.id), T = (f, l, r) => `<label>${l}<textarea id="q-${f}" data-q="${f}" rows="${r}">${esc(q[f] ?? '')}</textarea></label>`;
+  if (S.edit === q.id) return `<div class="q" data-id="${id}"><div class="panel"><h3>Sửa câu ${n}</h3>${T('ctx', 'Dữ kiện dùng chung với câu bên cạnh (nếu có)', 2)}${T('text', 'Nội dung câu hỏi', 3)}
+${(q.opts || []).map((o, i) => `<label>${q.type === 'mc' ? 'Phương án ' + 'ABCDEF'[i] : 'Ý ' + 'abcdef'[i]}<input id="q-o${i}" data-o="${i}" value="${esc(o)}"></label>`).join('')}
+${q.type === 'mc' ? `<label class="c"><input type="checkbox" id="q-lock" data-q="lock" ${q.lock ? 'checked' : ''}>Không đảo phương án của câu này</label>` : ''}
+${q.type === 'sa' ? `<label>Đáp số (nhiều cách ghi thì ngăn bằng dấu |)<input id="q-ans" data-q="ans" value="${esc(q.ans)}"></label>` : ''}
+${q.type === 'es' ? `<label>Điểm của câu<input id="q-pts" data-q="pts" inputmode="decimal" value="${fmt(q.pts)}"></label>${T('rubric', 'Hướng dẫn chấm, mỗi dòng một bước, ví dụ “0,5: viết đúng phương trình”', 6)}` : ''}
+<div class="row">${['₂', '₃', '₄', '⁺', '⁻', '²⁻', '→', '⇌', '°'].map(c => `<button class="text" data-sym="${c}" aria-label="Chèn ${c}">${c}</button>`).join('')}</div>${figImg(q)}<div class="row"><label class="btn file"><input id="q-fig" type="file" accept="image/*" data-f="fig"><span>${q.fig ? 'Đổi hình' : 'Thêm hình'}</span></label>${q.fig ? '<button class="text danger" data-a="nofig">Bỏ hình</button>' : ''}<button class="main" data-a="done">Xong</button></div></div></div>`;
+  const sum = q.type === 'es' ? Core.rubricSum(q.rubric) : 0;
+  return `<div class="q${q.check || q.needFig ? ' chk' : ''}" data-id="${id}">${q.ctx ? `<p class="ctx">${rich(q.ctx)}</p>` : ''}<p><b>Câu ${n}${q.type === 'es' ? ` (${fmt(q.pts)} điểm)` : ''}.</b> ${rich(q.text) || `<span class="mute">${q.type === 'es' ? 'Chấm tay, nhập điểm ở từng bài' : 'Chưa có nội dung'}</span>`}</p>${figImg(q)}
+${q.opts ? `<div class="opts">${q.opts.map((o, i) => { const on = q.type === 'mc' ? q.ans === i : q.ans[i]; return `<button data-ans="${i}" aria-pressed="${on}"><b>${q.type === 'mc' ? 'ABCDEF'[i] : on ? 'Đ' : 'S'}</b><span>${rich(o)}</span></button>`; }).join('')}</div>` : ''}
+${q.type === 'sa' ? `<p>Đáp số: <b>${rich(q.ans) || '(chưa có)'}</b></p>` : ''}${q.type === 'es' ? `<div class="rub">${rich(q.rubric) || (q.text ? 'Chưa có hướng dẫn chấm' : 'Bấm Sửa nếu muốn thêm đề và hướng dẫn chấm.')}</div>${sum && Math.abs(sum - num(q.pts)) > .001 ? `<p class="danger">Các bước cộng lại ${fmt(sum)} điểm, khác điểm của câu.</p>` : ''}` : ''}
+${q.needFig && !q.fig ? '<p class="danger">Câu này có hình trong đề gốc. Bấm Sửa để thêm hình.</p>' : ''}
+<div class="row">${q.check ? '<button data-a="checked">Đã kiểm tra</button>' : ''}<button class="text" data-a="edit">Sửa</button><button class="text danger" data-a="delq">Xoá</button></div></div>`;
+}
+function render() {
+  const act = document.activeElement, fid = main.contains(act) && act.id, sel = fid && 'selectionStart' in act ? [act.selectionStart, act.selectionEnd] : null;
+  const nk = S.exam && Core.isKey(S.exam); document.querySelector('[data-go=tron]').hidden = !!nk; document.querySelector('[data-go=de]').textContent = nk ? 'Đáp án' : 'Đề';
+  $('nav').hidden = $('ttl').hidden = S.view === 'home'; $('ttl').textContent = S.exam?.title || 'Chưa đặt tên';
+  document.querySelectorAll('nav button').forEach(b => b.dataset.go === S.view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  main.innerHTML = V[S.view]();
+  if (fid && $(fid)) { $(fid).focus({ preventScroll: true }); if (sel) try { $(fid).setSelectionRange(...sel); } catch {} }
+  if ($('dlg').open) paintDlg();
+}
+const go = v => { S.view = v; S.edit = null; render(); scrollTo(0, 0); if (v === 'cham' || v === 'diem') loadRes(); };
+async function loadRes() { if (!db || S.busy || S.run || Object.keys(timers).length) return; const e = S.exam; try { await Promise.all(Object.values(chain)); const a = await all('results-' + e.id); if (S.exam === e && !S.busy && !S.run && !Object.keys(timers).length && !$('dlg').open) { S.res = a; render(); } } catch (x) { console.error(x); toast('Chưa tải được bài đã chấm. Hãy mở lại mục này.'); } }
+async function openExam(e, v = 'de') { S.exam = e; S.res = []; S.figs = {}; S.bad = []; S.jobs = []; S.pend = []; S.keyWarn = []; S.adding = false; S.prev = e.variants?.[0]?.code; go(v); if (db) try { (await all('figs-' + e.id)).forEach(f => S.figs[f.id] = f); if (S.exam === e) { await loadRes(); render(); } } catch (x) { console.error(x); } }
+
+// ---- Hộp xem lại bài ----
+function paintDlg() {
+  const r = cur, e = S.exam, v = Core.variantOf(e, r.code), s = Core.score(e, r), L = v && Core.layout(e, v), pics = photos[r.id] ? [photos[r.id]] : [], u = k => (r.unsure || []).includes(k) ? ' uns' : '', y = $('dlg').scrollTop, vs = e.variants || [];
+  const sl = (k, val, os, good, key) => `<label class="${good ? 'right' : 'wrong'}${u(k.u)}">${k.l}<select id="r-${k.u}" data-r="${k.d}">${os.map(o => `<option ${o === val ? 'selected' : ''} value="${o}">${o || '–'}</option>`).join('')}</select>${good ? '' : `<small>đúng: ${esc(key)}</small>`}</label>`;
+  $('dh').innerHTML = `<button data-a="close">Đóng</button><b style="font-size:26px">${s ? fmt(s.total) + ' / ' + fmt(Core.maxTotal(e)) : 'Chưa tính'}</b><button class="main" data-a="ok">${r.ok ? 'Đã duyệt' : 'Duyệt'}</button>`;
+  $('db').innerHTML = `<div class="two${pics.length ? ' ph' : ''}">${pics.length ? `<div class="pics">${pics.map(p => `<img src="${esc(p.url)}" alt="Ảnh phiếu, khoanh đỏ là ô áp đọc được">`).join('')}</div>` : ''}<div class="stackv" style="gap:22px;align-content:start">
+${r.nameImg ? `<img class="nm" style="width:min(100%,340px)" src="${esc(r.nameImg)}" alt="Lớp và họ tên viết tay">` : ''}<div class="fields">${formOf(e) === 'f25' ? `<label class="${u('sbd')}">Số báo danh<input id="r-sbd" data-r="sbd" value="${esc(r.sbd)}"></label>` : `<label class="${u('stt')}">Số thứ tự<input id="r-stt" data-r="stt" inputmode="numeric" value="${r.stt || ''}"></label>`}<label>Họ tên<input id="r-name" data-r="name" value="${esc(r.name)}"></label><label>Lớp<input id="r-cls" data-r="cls" value="${esc(r.cls)}"></label>${vs.length ? `<label>Mã đề<select id="r-code" data-r="code"><option value="">Chọn mã</option>${vs.map(x => `<option ${x.code === r.code ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select></label>` : ''}</div>
+${(r.unsure || []).length ? '<p class="note">Ô nền vàng là chỗ tô chưa rõ. Hãy so với ảnh phiếu.</p>' : ''}
+${!L ? '<p class="note">Chưa đọc được mã đề. Hãy chọn mã để tính điểm.</p>' : `
+${L.mc.length ? `<section class="stackv"><h3>Trắc nghiệm: ${fmt(s.mc)} điểm</h3><div class="cells">${L.mc.map((x, i) => sl({ u: 'mc' + x.n, l: 'Câu ' + x.n, d: 'mc.' + i }, r.mc[i] || '', ['', 'A', 'B', 'C', 'D', ...(x.opts.length > 4 ? ['E', 'F'] : []), 'X'], x.ans && r.mc[i] === x.ans, x.ans)).join('')}</div></section>` : ''}
+${L.tf.length ? `<section class="stackv"><h3>Đúng/Sai: ${fmt(s.tf)} điểm</h3>${L.tf.map((x, i) => `<div class="cells">${x.ans.map((a, j) => sl({ u: `tf${x.n}${'abcdef'[j]}`, l: `${x.n}${'abcdef'[j]})`, d: `tf.${i}.${j}` }, r.tf[i]?.[j] || '', ['', 'Đ', 'S'], r.tf[i]?.[j] === a, a)).join('')}</div>`).join('')}</section>` : ''}
+${L.sa.length ? `<section class="stackv"><h3>Trả lời ngắn: ${fmt(s.sa)} điểm</h3><div class="fields">${L.sa.map((x, i) => { const g = Core.sameShort(r.sa[i], x.ans); return `<label>Câu ${x.n} ${g ? '(đúng)' : `(đáp số ${rich(x.ans)})`}<input class="${g ? 'right' : 'wrong'}${u('sa' + x.n)}" id="r-sa${i}" data-r="sa.${i}" value="${esc(r.sa[i])}"></label>`; }).join('')}</div></section>` : ''}
+${L.es.map((x, i) => { const g = r.es[i] || {}; return `<section class="stackv"><h3>Tự luận câu ${x.n}: ${fmt(Core.esScore(g, num(x.q.pts)))} / ${fmt(x.q.pts)} điểm</h3><div class="row"><button data-full="${i}">Đủ điểm</button><button data-zero="${i}">0 điểm</button></div>
+<div>${g.steps?.length ? g.steps.map((t, k) => `<div class="step"><span>${rich(t.want)} <span class="mute">(tối đa ${fmt(t.max)})</span></span><input id="r-es${i}-${k}" aria-label="Điểm bước ${k + 1}" inputmode="decimal" data-r="es.${i}.steps.${k}" value="${fmt(t.got)}"></div>`).join('') : `<label>Điểm<input id="r-es${i}" inputmode="decimal" data-r="es.${i}.score" value="${fmt(num(g.score))}"></label>`}</div><label>Nhận xét cho học sinh<textarea id="r-c${i}" rows="3" data-r="es.${i}.comment">${esc(g.comment)}</textarea></label></section>`; }).join('')}
+`}
+<div><button class="text danger" data-a="delr">Xoá bài này</button></div></div></div>`;
+  $('dlg').scrollTop = y;
+}
+async function openRes(id) { cur = S.res.find(r => r.id === id); if (!cur) return; if (!photos[id] && db) { const p = (await all('pics-' + S.exam.id)).find(x => x.id === id); if (p) photos[id] = { url: p.src }; if (cur?.id !== id) return; } if (!$('dlg').open) $('dlg').showModal(); paintDlg(); $('dlg').scrollTop = 0; }
+$('dlg').addEventListener('close', () => { cur = null; render(); paintCam(); });
+
+// ---- Đề đã thi: đáp án từ Excel ----
+function lenWarn(e) { const K = Object.entries(e.keys), w = []; for (const t of ['mc', 'tf', 'sa']) { const n = new Set(K.map(x => x[1][t].length)); if (n.size > 1) w.push(`Số câu ${NAMES[t]} giữa các mã đề không bằng nhau: ${K.map(x => `mã ${x[0]} có ${x[1][t].length}`).join(', ')}.`); } K.forEach(([c, k]) => k.tf.forEach((v, i) => v.length !== 4 && w.push(`${c === 'GỐC' ? '' : `Mã ${c}, `}Đúng/Sai câu ${i + 1} chưa đủ 4 ý.`))); return w; }
+const esSheet = rows => { // trang "Tự luận": Câu | Điểm | Đề | Hướng dẫn chấm
+  const h = rows.findIndex(r => r.some(c => /hướng dẫn|đáp án chi tiết/i.test(c ?? '')) && r.some(c => /^(đề|nội dung|đề bài|câu hỏi)$/i.test(String(c ?? '').trim()))); if (h < 0) return null;
+  const f = re => rows[h].findIndex(c => re.test(String(c ?? '').normalize('NFC').trim())), d = f(/^(đề|nội dung|đề bài|câu hỏi)$/i), g = f(/hướng dẫn|đáp án chi tiết/i), p = f(/điểm/i), S = x => String(x ?? '').normalize('NFC').replace(/\r/g, '').trim();
+  return rows.slice(h + 1).filter(r => S(r[d]) || S(r[g])).map(r => ({ id: uid(), type: 'es', ctx: '', fig: null, check: false, text: S(r[d]), rubric: S(r[g]), pts: num(r[p]) || Core.r2(Core.rubricSum(S(r[g]))) || 1 }));
+};
+const esBlank = e => Core.layout(e, Core.original(e)).es.map(x => ({ steps: Core.rubricSteps(x.q), score: 0, comment: '', text: '' }));
+async function loadKey(f) {
+  toast('Đang đọc file…'); await lib('xlsx@0.18.5/dist/xlsx.full.min.js'); let wb; try { wb = XLSX.read(await f.arrayBuffer()); } catch { throw { vi: 'Không mở được file này. Hãy lưu dạng .xlsx rồi chọn lại.' }; }
+  const sh = wb.SheetNames.map(n => ({ name: n, rows: Array.from(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, blankrows: false }), r => Array.from(r)) })), es = sh.map(x => esSheet(x.rows)).find(Boolean), p = Keys.parse(sh.filter(x => !esSheet(x.rows))), e = S.exam, cs = Object.keys(p.keys);
+  if (Object.keys(p.names).length) e.names = p.names; if (!cs.length) { saveExam(); render(); throw { vi: Object.keys(p.names).length ? 'Đã nạp danh sách học sinh. File này không có đáp án.' : 'Không tìm thấy bảng đáp án. Hãy tải file mẫu để xem cách trình bày.' }; }
+  e.keys = p.keys; e.variants = cs[0] === 'GỐC' ? [] : cs.map(code => ({ code })); if (e.title === 'Bài đã thi') e.title = f.name.replace(/\.\w+$/, '');
+  if (es?.length) { e.questions = es; e.esAI = false; S.res.forEach(r => { if (!r.es?.length || r.esFail) { r.es = esBlank(e); r.esFail = true; r.ok = false; saveRes(r); } }); }
+  const k = p.keys[cs[0]]; if (k.mc.length && !k.tf.length && !k.sa.length && !e.questions.length) e.pts.mc = 10 / k.mc.length;
+  if (k.mc.length === 12 && k.tf.length === 2 && k.sa.length === 4) Object.assign(e.pts, { mc: .25, tf: 1, sa: .5 }); // cấu trúc 3 + 2 + 2, còn 3 điểm tự luận
+  S.keyWarn = [...new Set([...p.warn, ...lenWarn(e)])]; saveExam(); render(); toast(`Đã nạp ${cs[0] === 'GỐC' ? 'đáp án' : cs.length + ' mã đề'}, ${Core.count(e) - e.questions.length} câu trắc nghiệm${es?.length ? ` và ${es.length} câu tự luận` : ''}.${S.keyWarn.length ? ' Có chỗ cần xem lại.' : ''}`);
+}
+const keyTemplate = () => save('Mau dap an.xlsx', async () => { await lib('xlsx@0.18.5/dist/xlsx.full.min.js'); const X = XLSX, wb = X.utils.book_new(), a = [['Câu', 101, 102], ['PHẦN I. Trắc nghiệm'], [1, 'A', 'C'], [2, 'B', 'D'], [3, 'D', 'A'], ['PHẦN II. Đúng sai'], [1, 'ĐSĐS', 'SĐĐS'], [2, 'ĐĐSS', 'SSĐĐ'], ['PHẦN III. Trả lời ngắn'], [1, '0,3', '20'], [2, '20', '0,3']];
+  X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(a), 'Đáp án'); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['SBD', 'Họ và tên', 'Lớp'], ['001', 'Nguyễn Văn A', '11A1']]), 'Danh sách'); return new Blob([X.write(wb, { type: 'array', bookType: 'xlsx' })]); });
+function keyView() {
+  const e = S.exam, K = Object.entries(e.keys), has = K.length > 0, L = Core.layout(e, Core.original(e)), nn = Object.keys(e.names || {}).length, es = e.questions.filter(q => q.type === 'es');
+  return `<div class="stackv" style="gap:24px"><label>Tên bài kiểm tra<input id="e-title" data-e="title" value="${esc(e.title)}"></label>
+<div class="panel"><h3>${has ? 'Đáp án đã nạp' : 'File Excel đáp án'}</h3><div class="row"><label class="btn file ${has ? '' : 'main'}"><input id="k-file" type="file" accept=".xlsx,.xls,.csv" data-f="key"><span>${has ? 'Nạp lại file khác' : 'Chọn file Excel'}</span></label><button class="text" data-a="tpl">Tải file mẫu</button></div>
+<p class="mute">Cột đầu là số câu, mỗi mã đề một cột. Câu Đúng/Sai ghi liền 4 ý như ĐSĐS. ${nn ? `Đã có danh sách ${nn} học sinh.` : 'Thêm trang tính có cột SBD và Họ và tên nếu muốn áp tự điền tên.'}</p></div>
+${S.keyWarn.length ? `<div class="note"><b>Cần xem lại đáp án</b>${S.keyWarn.slice(0, 8).map(w => `<p>${esc(w)}</p>`).join('')}${S.keyWarn.length > 8 ? `<p>và ${S.keyWarn.length - 8} chỗ khác.</p>` : ''}</div>` : ''}
+${has ? `${sheetSel()}${capWarn(e)}<div class="row"><button class="main" data-a="cam">Quét bài bằng camera</button><button data-go="cham">Chấm từ ảnh có sẵn</button></div>
+<div class="panel"><div class="row"><h3 class="grow">Thang điểm</h3><b>Tổng ${fmt(Core.maxTotal(e))} điểm</b></div><div class="fields">${[['mc', 'Mỗi câu trắc nghiệm'], ['tf', 'Mỗi câu Đúng/Sai'], ['sa', 'Mỗi câu trả lời ngắn']].filter(x => L[x[0]].length).map(([t, l]) => `<label>${l}<input id="p-${t}" data-p="${t}" inputmode="decimal" value="${fmt(e.pts[t])}"></label>`).join('')}</div>${L.tf.length ? '<p class="mute">Câu Đúng/Sai: đúng 1, 2, 3, 4 ý được 10%, 25%, 50%, 100% số điểm của câu.</p>' : ''}</div>
+<section class="stackv"><h2>Kiểm tra đáp án</h2>${K.map(([c, k]) => `<div class="panel">${c === 'GỐC' ? '' : `<h3>Mã ${esc(c)}</h3>`}${k.mc.length ? `<label>Trắc nghiệm, ${k.mc.length} câu<textarea rows="2" id="k-${esc(c)}-mc" data-k="${esc(c)}.mc">${esc(k.mc.map((x, i) => (x || '?') + (i % 5 === 4 ? '  ' : '')).join(''))}</textarea></label>` : ''}${k.tf.length ? `<label>Đúng/Sai, ${k.tf.length} câu<input id="k-${esc(c)}-tf" data-k="${esc(c)}.tf" value="${esc(k.tf.join('  '))}"></label>` : ''}${k.sa.length ? `<label>Trả lời ngắn, ${k.sa.length} câu, ngăn bằng dấu ;<input id="k-${esc(c)}-sa" data-k="${esc(c)}.sa" value="${esc(k.sa.join('; '))}"></label>` : ''}</div>`).join('')}</section>
+<section><h2>Tự luận</h2><p class="mute">Chấm tay thì chỉ cần thêm số điểm tối đa, rồi mở từng bài để nhập điểm. Muốn chấm theo từng bước thì thêm câu kèm hướng dẫn chấm.</p>${es.map((q, i) => card(q, i + 1)).join('')}<div class="row" style="margin-top:10px">${!es.length && Core.maxTotal(e) < 10 ? `<button class="main" data-a="es10">Thêm ${fmt(10 - Core.maxTotal(e))} điểm tự luận, chấm tay</button>` : ''}<button data-blank="es">Thêm câu tự luận có hướng dẫn chấm</button></div></section>` : ''}</div>`;
+}
+
+// ---- Quét bằng camera: chụp tới đâu chấm tới đó ----
+let stream = null;
+async function openCam() {
+  if (needAI(S.exam) && !sample) return toast(ERR.sampling_disabled); if (needAI(S.exam) && !canPics) return toast(ERR.images_unavailable); if (!Core.count(S.exam)) return toast('Hãy nạp đáp án trước.');
+  if (S.view !== 'cham') { S.view = 'cham'; render(); } if (!S.run) { ctl = new AbortController(); S.jobs = []; S.pend = []; } $('cam').showModal(); $('cam').dataset.s = 'wait'; paintCam();
+  try { sessionStorage.setItem('cam', S.exam.id); } catch {}
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } } });
+    if (!$('cam').open) return st.getTracks().forEach(t => t.stop()); stream = st; const v = $('vid'); v.srcObject = st; await v.play(); $('cam').dataset.s = 'live'; last = { sig: '', same: 0, done: '', lost: true }; clearTimeout(scanT); scanT = setTimeout(tick, 300);
+  } catch (e) { console.warn(e); if ($('cam').open) $('cam').dataset.s = 'file'; }
+  paintCam();
+}
+$('cam').addEventListener('close', () => { stream?.getTracks().forEach(t => t.stop()); stream = null; $('vid').srcObject = null; S.pend = []; S.pre = null; clearTimeout(scanT); try { sessionStorage.removeItem('cam'); } catch {} render(); });
+// Quét liên tục: thấy phiếu rõ hai khung hình liền nhau thì tự chấm
+let scanT = 0, last = { sig: '', same: 0, done: '', lost: true };
+const sigOf = o => JSON.stringify([o.code, o.sbd || o.stt, o.mc, o.tf, o.sa]);
+let ac = null; const beep = () => { try { ac ||= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 1100; g.gain.value = .15; o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .12); } catch {} navigator.vibrate?.(60); };
+const autoOn = () => formOf(S.exam) !== 'ai' && !S.pend.length;
+function frame(max = 2000) { const v = $('vid'), k = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height); return c; }
+const say = t => { if ($('camt').textContent !== t) $('camt').textContent = t; };
+async function take(c, o) { const v = $('vid'); v.classList.remove('fl'); void v.offsetWidth; v.classList.add('fl'); if (o) { beep(); markForm(c, o); } addShot(await new Promise(r => c.toBlob(r, 'image/jpeg', .85)), o); }
+async function tick() {
+  if (!stream || !$('cam').open) return;
+  if (autoOn() && $('vid').videoWidth && !$('dlg').open) try {
+    const c = frame(), o = scanForm(c, S.exam);
+    if (!o) { last.lost = true; last.same = 0; last.sig = ''; say('Đưa phiếu vào khung, thấy đủ bốn ô vuông đen ở góc'); }
+    else { const g = sigOf(o); last.same = g === last.sig ? last.same + 1 : 1; last.sig = g;
+      if (g === last.done) say(last.lost ? 'Giống bài vừa quét. Nếu là bài khác, bấm Quét.' : 'Đã chấm. Đưa phiếu tiếp theo vào.');
+      else if (last.same < 2) say('Thấy phiếu rồi, giữ yên…');
+      else { last.done = g; last.lost = false; say('Đã chấm. Đưa phiếu tiếp theo vào.'); await take(c, o); } }
+  } catch (e) { console.error(e); }
+  scanT = setTimeout(tick, 180);
+}
+async function shoot() { if (!$('vid').videoWidth) return; const c = frame(2560); if (formOf(S.exam) !== 'ai' && !S.pend.length) { const o = scanForm(c, S.exam); if (!o) return toast(NOFORM.vi); last.done = sigOf(o); last.lost = false; return take(c, o); } take(c); }
+function addShot(blob, pre) { S.pend.push({ blob, url: URL.createObjectURL(blob) }); if (pre) S.pre = pre; if (S.pend.length >= S.per) { S.jobs.push({ pics: S.pend, pre: S.pre, st: 'Chờ' }); S.pend = []; S.pre = null; pump(); } paintCam(); }
+function pump() {
+  while (S.run < 2) {
+    const p = S.jobs.find(j => j.st === 'Chờ'); if (!p) break; S.run++; p.st = 'Đang đọc bài';
+    gradeOne(p).catch(e => { if (p.st === 'xong') p.err = 'Tự luận chưa chấm: ' + errText(e); else { p.st = 'lỗi'; p.err = errText(e);  } if (FATAL.includes(e?.code)) S.jobs.forEach(j => { if (j.st === 'Chờ') { j.st = 'lỗi'; j.err = errText(e);  } }); }).finally(() => { S.run--; paintCam(); if (!$('cam').open) render(); pump(); });
+  }
+}
+function paintCam() {
+  if (!$('cam').open) return; const s = $('cam').dataset.s, left = S.jobs.filter(j => !['xong', 'lỗi'].includes(j.st)).length, one = S.per > 1 ? `Trang ${S.pend.length + 1} trên ${S.per} của bài này` : 'Đặt phiếu trọn trong khung, đủ sáng';
+  if (!(s === 'live' && autoOn())) $('camt').textContent = s === 'wait' ? 'Đang mở camera…' : s === 'file' ? 'Ở đây áp không mở được camera trực tiếp, nên sẽ dùng máy ảnh của điện thoại. Mỗi lần chụp là chấm luôn. ' + (S.per > 1 ? one + '.' : '') : one;
+  $('shot').hidden = s !== 'live'; $('snapl').hidden = s !== 'file'; $('vid').hidden = s !== 'live'; $('rep').hidden = !S.pend.length;
+  $('camr').innerHTML = (left ? `<p class="mute">Đang chấm ${left} bài. Bạn cứ quét tiếp.</p>` : '') + S.jobs.map((j, i) => [j, i + 1]).reverse().map(([j, i]) => { const r = j.rid && S.res.find(x => x.id === j.rid); if (j.rid && !r) return ''; if (!r) return `<div class="item"><span class="grow">Bài ${i}: ${j.st === 'lỗi' ? `<span class="danger">${esc(j.err)}</span>` : esc(j.st) + '…'}</span></div>`; const sc = Core.score(S.exam, r), f = flags(r); return `<div class="item"><button data-rv="${esc(r.id)}"><b>${esc(r.name || (r.sbd ? 'SBD ' + r.sbd : 'Bài ' + i))}</b> <span class="mute">${r.code && r.code !== 'GỐC' ? 'mã ' + esc(r.code) : ''}</span><br><span class="mute">${f.length ? 'Cần xem: ' + f.join(', ') : 'Đọc rõ, chạm để xem chi tiết'}</span>${nameTag(r)}</button><b class="big">${sc ? fmt(sc.total) : '?'}</b></div>`; }).join('');
+}
+
+async function runSnap(fs) { for (const f of fs) { const { c } = await shrink(f, 2200), o = scanForm(c, S.exam); if (!o) { toast(NOFORM.vi); continue; } await take(c, o); } }
+
+// ---- Tải file ----
+function dlFile(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|#&]/g, ' ').replace(/ +/g, ' '); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+async function save(filename, make) { toast('Đang tạo file…'); try { dlFile(filename, await make()); toast('Đã tạo file ' + filename); } catch (e) { console.error(e); toast(errText(e)); } }
+function printSheets(mode) { const e = S.exam, o = { title: e.title, school: e.school, n: counts(e) }, vs = mode === 'code' ? e.variants : [null]; $('print').innerHTML = vs.map(v => Omr.svg({ ...o, code: v?.code })).join(''); window.print(); }
+const dlWord = kind => save(`${{ paper: 'De', key: 'Dap an' }[kind]} - ${S.exam.title || 'Hoa hoc'}.docx`, async () => { await lib('docx@8.5.0/build/index.umd.js'); const figs = {}; for (const k in S.figs) figs[k] = { ...S.figs[k], bytes: bytes(S.figs[k].src) }; return docx.Packer.toBlob(Word.build(docx, S.exam, S.exam.variants, figs, kind)); });
+const dlXlsx = () => save(`Bang diem - ${S.exam.title || 'Hoa hoc'}.xlsx`, async () => { await lib('xlsx@0.18.5/dist/xlsx.full.min.js'); const e = S.exam, X = XLSX, rs = S.res.map(r => [r, Core.score(e, r)]).filter(x => x[1]).sort((a, b) => a[0].name.localeCompare(b[0].name, 'vi'));
+  const wb = X.utils.book_new(), a = X.utils.aoa_to_sheet([['STT', 'SBD', 'Họ và tên', 'Lớp', 'Mã đề', 'Trắc nghiệm', 'Đúng/Sai', 'Trả lời ngắn', 'Tự luận', 'Tổng', 'Trạng thái', 'Nhận xét tự luận'], ...rs.map(([r, s], i) => [i + 1, r.sbd || '', r.name, r.cls, r.code, s.mc, s.tf, s.sa, s.es, s.total, r.ok ? 'Đã duyệt' : 'Chưa duyệt', r.es.map(x => x.comment).filter(Boolean).join(' ')])]);
+  a['!cols'] = [5, 10, 26, 8, 8, 12, 10, 12, 10, 8, 12, 60].map(w => ({ wch: w })); X.utils.book_append_sheet(wb, a, 'Bảng điểm');
+  const L = Core.layout(e, Core.original(e)), qs = TYPES.flatMap(t => L[t].map(x => [x.q.id, `${{ mc: 'TN', tf: 'ĐS', sa: 'TLN', es: 'TL' }[t]} ${x.n}`])); X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Họ và tên', 'Mã đề', ...qs.map(q => q[1])], ...rs.map(([r, s]) => [r.name, r.code, ...qs.map(q => { const i = s.items.find(z => Core.isKey(e) && z.t !== 'es' ? z.id.endsWith('-' + q[0].split('-').pop()) : z.id === q[0]); return i ? Core.r2(i.pts) : ''; })])]), Core.isKey(e) ? 'Theo câu' : 'Theo câu (đề gốc)');
+  return new Blob([X.write(wb, { type: 'array', bookType: 'xlsx' })]); });
+
+// ---- Sự kiện ----
+const qOf = el => S.exam.questions.find(q => q.id === el.closest('[data-id]')?.dataset.id);
+const A = {
+  home: () => { if (S.busy || S.run) return toast('Đang chấm, hãy đợi xong hoặc bấm Dừng.'); S.view = 'home'; S.exam = null; render(); },
+  new: () => { const e = { id: uid(), title: 'Bài kiểm tra mới', school: S.exams[0]?.school || '', grade: 'Hoá học', time: '45', created: Date.now(), pts: { mc: .25, tf: 1, sa: .25 }, cls: S.exams[0]?.cls || '', roster: S.exams[0]?.roster || '', variants: [], questions: [] }; S.exams.unshift(e); openExam(e); saveExam(); },
+  newkey: () => { const e = { id: uid(), mode: 'key', sheet: 'f25', keys: {}, names: {}, title: 'Bài đã thi', school: '', grade: 'Hoá học', time: '', created: Date.now(), pts: { mc: .25, tf: 1, sa: .25 }, variants: [], questions: [] }; S.exams.unshift(e); openExam(e); saveExam(); },
+es10: () => { const e = S.exam; e.questions.push({ id: uid(), type: 'es', ctx: '', text: '', fig: null, check: false, rubric: '', pts: Core.r2(10 - Core.maxTotal(e)) }); S.res.forEach(r => { if (!r.es?.length) { r.es = [{ steps: [], score: 0, comment: '', text: '' }]; r.esFail = true; r.ok = false; saveRes(r); } }); saveExam(); render(); toast('Đã thêm. Quét phiếu xong, mở từng bài để nhập điểm tự luận.'); },
+  tpl: () => keyTemplate(), cam: () => openCam(), shoot: () => shoot(), camx: () => $('cam').close(), repend: () => { S.pend = []; paintCam(); },
+  demo: () => { const e = Core.DEMO(); S.exams.unshift(e); openExam(e); saveExam(); },
+  add: () => { S.adding = true; render(); }, noadd: () => { S.adding = false; render(); }, import: runImport, stop: () => { stop = true; },
+  manual: () => { const r = blankRead(); S.res.push(r); saveRes(r); openRes(r.id); }, okall: () => { S.res.filter(r => !r.ok && !flags(r).length).forEach(r => { r.ok = true; saveRes(r); }); render(); },
+  backup: async () => { await Promise.all(Object.values(chain)); dlFile(`Sao luu cham bai ${new Date().toLocaleDateString('vi-VN').replace(/\//g, '-')}.json`, new Blob([JSON.stringify({ app: 'cham-tron-de', data: await db.dump() })])); },
+  edit: b => { S.edit = qOf(b).id; render(); }, done: b => { const q = qOf(b); q.check = false; if (q.type === 'mc' && Core.autoLock(q.opts)) q.lock = true; S.edit = null; saveExam(); render(); }, checked: b => { const q = qOf(b); q.check = false; q.needFig = false; saveExam(); render(); },
+  nofig: b => { const q = qOf(b); drop('figs-' + S.exam.id, q.fig); q.fig = null; saveExam(); render(); },
+  delq: b => { const q = qOf(b), e = S.exam; if (S.res.length) return toast('Đã có bài chấm theo đề này nên không xoá câu được, vì số thứ tự câu sẽ lệch.'); const i = e.questions.indexOf(q), vs = e.variants; e.questions.splice(i, 1); if (!Core.isKey(e)) e.variants = []; saveExam(); render(); toast(vs.length && !Core.isKey(e) ? 'Đã xoá câu. Các mã đề cũ bị huỷ, cần trộn lại.' : 'Đã xoá câu.', () => { e.questions.splice(i, 0, q); e.variants = vs; if (S.exam === e) saveExam(); }); },
+  mix: () => { const e = S.exam, o = e.mix, n = Math.max(1, Math.min(24, num(o.n) | 0)), old = S.res.length ? e.variants || [] : []; if (S.res.some(r => r.code === 'GỐC')) return toast('Đề này đã chấm theo bản gốc không chia mã. Hãy tạo đề mới để trộn.'); if (old.length + n > 24) return toast('Tối đa 24 mã đề.'); e.variants = [...old, ...Core.makeVariants(e, n, Math.max(1, num(o.start) | 0), o, old.map(v => v.code))]; S.prev = e.variants[0].code; saveExam(); render(); toast(`Đã có ${e.variants.length} mã đề.`); },
+  xlsx: dlXlsx, close: () => $('dlg').close(),
+  ok: () => { if (!cur.ok && !Core.score(S.exam, cur)) return toast('Hãy chọn mã đề trước khi duyệt.'); cur.ok = !cur.ok; if (cur.ok) { cur.esFail = false; cur.unsure = []; } saveRes(cur); const n = cur.ok && S.res.find(r => !r.ok); n ? openRes(n.id) : cur.ok ? $('dlg').close() : paintDlg(); },
+  delr: () => { const r = cur; S.res = S.res.filter(x => x !== r); drop('results-' + S.exam.id, r.id); const e = S.exam; setTimeout(() => { if (!S.res.includes(r)) drop('pics-' + e.id, r.id); }, 8000); $('dlg').close(); toast('Đã xoá bài.', () => { if (S.exam === e) { S.res.push(r); saveRes(r); } }); },
+  undo: () => { const f = undo; undo = null; $('toast').hidden = true; f?.(); render(); },
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.a) return A[d.a](b); if ((S.busy || S.run) && (d.open || d.delx)) return toast('Đang xử lý, hãy đợi hoặc bấm Dừng.');
+  if (d.go) go(d.go); else if (d.open) openExam(S.exams.find(e => e.id === d.open));
+  else if (d.delx) { const i = S.exams.findIndex(e => e.id === d.delx), e = S.exams[i]; S.exams.splice(i, 1); render(); let back = false; toast(`Đã xoá “${e.title}” cùng các bài đã chấm.`, () => { back = true; S.exams.splice(i, 0, e); }); setTimeout(async () => { if (back) return; drop('exams', e.id); for (const c of ['results-', 'figs-', 'pics-']) try { for (const x of await all(c + e.id) || []) drop(c + e.id, x.id); } catch {} }, 7500); }
+  else if (d.blank) { const t = d.blank, q = { id: uid(), type: t, ctx: '', text: '', fig: null, check: false, ...(t === 'mc' ? { opts: ['', '', '', ''], ans: 0 } : t === 'tf' ? { opts: ['', '', '', ''], ans: [true, true, true, true] } : t === 'sa' ? { ans: '' } : { rubric: '', pts: 1 }) }; S.exam.questions.push(q); S.edit = q.id; saveExam(); render(); $('q-text').focus(); }
+  else if (d.ans) { const q = qOf(b), i = +d.ans; q.type === 'mc' ? q.ans = i : q.ans[i] = !q.ans[i]; saveExam(); render(); }
+  else if (d.sym) { const f = S.last; if (f?.isConnected) { f.setRangeText(d.sym, f.selectionStart, f.selectionEnd, 'end'); f.dispatchEvent(new Event('input', { bubbles: true })); f.focus(); } else toast('Chạm vào ô cần chèn trước.'); }
+  else if (d.full || d.zero) { const i = d.full ?? d.zero, g = cur.es[i], q = Core.layout(S.exam, Core.variantOf(S.exam, cur.code)).es[i].q; if (g.steps?.length) g.steps.forEach(t => t.got = d.full ? t.max : 0); else g.score = d.full ? num(q.pts) : 0; if (cur.es.length === 1) cur.esFail = false; else { g.set = true; cur.esFail = !cur.es.every(x => x.set); } saveRes(cur); paintDlg(); }
+  else if (d.print) printSheets(d.print); else if (d.dl) dlWord(d.dl); else if (d.v) { S.prev = d.v; render(); } else if (d.rv) openRes(d.rv);
+});
+document.addEventListener('focusin', e => { if (e.target.matches('.q textarea,.q input:not([type])')) S.last = e.target; });
+document.addEventListener('input', ev => {
+  const t = ev.target, d = t.dataset, v = t.type === 'checkbox' ? t.checked : t.value;
+  if (d.e) { S.exam[d.e] = v; if (d.e === 'title') $('ttl').textContent = v; saveExam(); }
+  else if (d.p) { S.exam.pts[d.p] = num(v); saveExam(); } else if (d.m) { S.exam.mix[d.m] = v; saveExam(); } else if (d.d) S.draft[d.d] = v;
+  else if (d.q) { const q = qOf(t); q[d.q] = d.q === 'pts' ? num(v) : v; saveExam(); } else if (d.o) { qOf(t).opts[+d.o] = v; saveExam(); }
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target, d = t.dataset;
+  if (d.k) { const [c, t2] = d.k.split('.'), k = S.exam.keys[c]; k[t2] = t2 === 'mc' ? [...t.value.toUpperCase().replace(/[^A-D]/g, '')] : t2 === 'tf' ? t.value.split(/[\s,;]+/).map(Keys.tfv).filter(Boolean) : t.value.split(';').map(x => x.trim()).filter(Boolean); S.keyWarn = lenWarn(S.exam); saveExam(); return render(); }
+  if (d.p || d.e === 'sheet') return render();
+  if (d.r) { const k = d.r.split('.'), r = cur; if (k[0] === 'tf') (r.tf[k[1]] ||= {})[k[2]] = t.value; else if (k[0] === 'es') { const e = r.es[k[1]]; if (k[2] === 'steps') { const s = e.steps[k[3]]; s.got = Math.max(0, Math.min(s.max, num(t.value))); } else e[k[2]] = k[2] === 'score' ? num(t.value) : t.value; if (k[2] !== 'comment') { e.set = true; r.esFail = !r.es.every(x => x.set); } } else if (k[0] === 'stt') { r.stt = num(t.value) | 0; r.name = nameAt(S.exam, r.stt) || r.name; } else if (k.length > 1) r[k[0]][k[1]] = t.value; else r[k[0]] = t.value; if (k[0] === 'sbd') { const w = S.exam.names?.[t.value.trim().replace(/^0+(?=\d)/, '')]; if (w) { r.name = w.name; r.cls = w.cls || r.cls; } }
+    r.unsure = (r.unsure || []).filter(u => 'r-' + u !== t.id && u !== d.r && !(k[0] === 'sa' && u === 'sa' + (+k[1] + 1))); saveRes(r); const nx = document.activeElement?.id; paintDlg(); if (nx) $(nx)?.focus({ preventScroll: true }); return; }
+  if (!d.f || !t.files.length) return; const fs = [...t.files], qid = t.closest('[data-id]')?.dataset.id;
+  try {
+    if (d.f === 'key') await loadKey(fs[0]);
+    if (d.f === 'snap') { t.value = ''; return await runSnap(fs); }
+    if (d.f === 'doc') { const f = fs[0]; toast('Đang mở file…'); let s; S.docFigs = []; if (/\.txt$/i.test(f.name)) s = await f.text(); else { if (!/\.docx$/i.test(f.name)) throw { vi: 'Hãy lưu file ở dạng .docx rồi chọn lại.' }; await lib('mammoth@1.8.0/mammoth.browser.min.js'); let h; try { h = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() }, { styleMap: ['u => u'] }); } catch { throw { vi: 'Không mở được file Word này. Hãy mở bằng Word, lưu lại dạng .docx, hoặc dán chữ.' }; } s = htmlText(h.value, S.docFigs); } S.draft.text = s; render(); toast(s ? 'Đã lấy chữ từ file. Xem qua rồi bấm Tách câu hỏi.' : 'File không có chữ.'); }
+    if (d.f === 'work') { t.value = ''; return await runGrade(fs); }
+    if (d.f === 'restore') { let j; try { j = JSON.parse(await fs[0].text()); } catch {} const ok = j?.app === 'cham-tron-de' && Array.isArray(j.data) && j.data.every(x => Array.isArray(x) && typeof x[0] === 'string' && x[0].startsWith('local/lists/') && x[1]?.id); if (!ok) throw { vi: 'Đây không phải file sao lưu của áp.' }; await db.load(j.data); S.exams = (await all('exams')).sort((x, y) => y.created - x.created); render(); toast('Đã mở bản sao lưu.'); }
+    if (d.f === 'fig') { const f = await makeFig(fs[0]), q = S.exam.questions.find(x => x.id === qid); S.figs[f.id] = f; put('figs-' + S.exam.id, f, 0); if (q.fig) drop('figs-' + S.exam.id, q.fig); q.fig = f.id; q.needFig = false; saveExam(); render(); }
+  } catch (e) { console.error(e); toast(e?.vi || 'Không mở được file này.'); } t.value = '';
+});
+document.addEventListener('paste', ev => { // giữ chỉ số dưới, số mũ, gạch chân khi dán từ Word
+  if (!ev.target.matches('textarea,.q input')) return; const h = ev.clipboardData?.getData('text/html'); if (!h) return; const t = htmlText(h); if (!t) return; ev.preventDefault();
+  ev.target.setRangeText(ev.target.dataset.d === 'text' ? t : t.replace(/[⟦⟧]/g, ''), ev.target.selectionStart, ev.target.selectionEnd, 'end'); ev.target.dispatchEvent(new Event('input', { bubbles: true }));
+});
+
+// ---- Khởi động ----
+(async () => {
+  try { db = await openStore(); S.exams = (await all('exams')).sort((x, y) => y.created - x.created); navigator.storage?.persist?.(); }
+  catch (e) { console.error(e); db = null; status('Trình duyệt này không cho lưu'); }
+  render();
+})();
+addEventListener('beforeunload', e => { if (Object.keys(timers).length || S.busy) e.preventDefault(); });
+}
+</script>
+</body></html>
